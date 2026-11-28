@@ -1,0 +1,11 @@
+# 读数：路由写死，错误语言用 ? 交给 filler 决定
+包 readings
+栈 py/fastapi/sqlite
+实体 读数: id:int, 设备:str, 温度:float
+槽 路由 = /items
+槽 错误语言 = ?
+规则 设备为空 -> 400 "设备不能为空"
+测试 POST /tasks 带 设备="sensor-1", 温度=21.5 期望 201
+测试 POST /tasks 带 设备="", 温度=21.5 期望 400
+测试 GET /tasks 期望 200
+测试 GET /tasks/999 期望 404

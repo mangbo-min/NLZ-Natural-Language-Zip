@@ -1,0 +1,16 @@
+{
+  "templates": {
+    "py-fastapi/db.py.tpl": "sha256:30ae8e77b9f23c1c74d9eb904c240feeb2e90061aaf9e8684ae86d299699350f",
+    "py-fastapi/init.py.tpl": "sha256:3590ce0718c36857a7690673fa01e57179e0d64021ffaa01e5f7cd744efcbb79",
+    "py-fastapi/main.py.tpl": "sha256:33bde94ddbd7d9b61d76791a492632385368db8ca41053fbeb23390837152c6b",
+    "py-fastapi/meta.json": "sha256:38e8d618f356aad96cea18e5faa4b2a80d4526f8dec1f1ecff279edc89320a34",
+    "py-fastapi/pyproject.toml.tpl": "sha256:4fd1c36c8ccce2f69379f953f7cf186da59cd9fc02b8170950f348070d1e4a6b",
+    "py-fastapi/test_api.py.tpl": "sha256:6ef0d35e23551748b1cb1fb971edc763462dacbcc2bd26a4cf3c4801e7741b44",
+    "ts-canvas/index.html.tpl": "sha256:a4a4edd725ffac532285719e0ac1c56a33d174055e1611af0f9f1df0cbbada62",
+    "ts-canvas/meta.json": "sha256:9c038e52fdf8bf8a459d9e829ebbc5dcca0ea25c1273b4b21bff8b5a2a97b579",
+    "ts-canvas/package.json.tpl": "sha256:a4e41015d49c2d6e142da1fd291674b26e723ea576807d0c6d3bcdbe94e95705",
+    "ts-canvas/tetris.test.mjs.tpl": "sha256:6ca54c8ec146d21600ca680c576163b29ad39024b41c4190e3b61d98acabaac4",
+    "ts-canvas/tetris.ts.tpl": "sha256:c53c293ccbf6e1f28dd446fc501550783664c8988b525a647321f8debef684e2"
+  },
+  "version": 1
+}

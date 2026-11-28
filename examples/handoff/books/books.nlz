@@ -1,0 +1,12 @@
+# 图书：两个槽全部写死，不经过 filler
+包 books
+栈 py/fastapi/sqlite
+实体 图书: id:int, 书名:str, 作者:str, 在架:bool=true
+槽 路由 = /items
+槽 错误语言 = en
+规则 书名为空 -> 400 "书名不能为空"
+测试 POST /tasks 带 书名="三体", 作者="刘慈欣" 期望 201
+测试 POST /tasks 带 书名="", 作者="刘慈欣" 期望 400
+测试 GET /tasks 期望 200
+测试 PATCH /tasks/1 带 书名="", 作者="刘慈欣" 期望 400
+测试 DELETE /tasks/999 期望 404

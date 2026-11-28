@@ -1,0 +1,30 @@
+Sat Nov 28 12:11:39 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 616.92                 KMD Version: 616.92        CUDA UMD Version: 13.4     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                  Driver-Model | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 5060      WDDM  |   00000000:01:00.0  On |                  N/A |
+|  0%   40C    P3             21W /  145W |    1884MiB /   8151MiB |     11%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0   N/A  N/A            3368    C+G   ...m Files\Tencent\QQNT\QQEX.exe      N/A      |
+|    0   N/A  N/A            5780    C+G   ...xyewy\ShellExperienceHost.exe      N/A      |
+|    0   N/A  N/A            6172    C+G   ...5n1h2txyewy\TextInputHost.exe      N/A      |
+|    0   N/A  N/A            7164    C+G   ...ram Files\Tencent\QQNT\QQ.exe      N/A      |
+|    0   N/A  N/A            7428    C+G   C:\Windows\explorer.exe               N/A      |
+|    0   N/A  N/A            9904    C+G   ...h_cw5n1h2txyewy\SearchApp.exe      N/A      |
+|    0   N/A  N/A           20436    C+G   ...rograms\DSH NEXT\DSH NEXT.exe      N/A      |
+|    0   N/A  N/A           20836    C+G   ...opencode.desktop\OpenCode.exe      N/A      |
+|    0   N/A  N/A           21388    C+G   ...4__8wekyb3d8bbwe\Video.UI.exe      N/A      |
+|    0   N/A  N/A           26816      C   ...a\lib\ollama\llama-server.exe      N/A      |
+|    0   N/A  N/A           27164    C+G   ...t\Edge\Application\msedge.exe      N/A      |
++-----------------------------------------------------------------------------------------+

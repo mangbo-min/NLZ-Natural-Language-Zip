@@ -1,0 +1,9 @@
+[project]
+name = "nlz"
+version = "0.3.0"
+description = "受控自然语言 → 确定性展开 → 门禁 → 落盘"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["out*", "build", ".nlz-*", ".pytest_cache", "__pycache__"]

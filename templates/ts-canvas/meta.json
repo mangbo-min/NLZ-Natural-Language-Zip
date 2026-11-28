@@ -1,0 +1,89 @@
+{
+  "stack": "ts/canvas",
+  "slots": {
+    "board.w": {
+      "question": "棋盘宽度（列）用多少？",
+      "default": "10",
+      "options": [
+        { "letter": "A", "value": "10", "label": "10 列（经典）", "when": "标准俄罗斯方块手感" },
+        { "letter": "B", "value": "12", "label": "12 列（更宽）", "when": "想要更多横向余量" }
+      ]
+    },
+    "board.h": {
+      "question": "棋盘高度（行）用多少？",
+      "default": "20",
+      "options": [
+        { "letter": "A", "value": "20", "label": "20 行（经典）", "when": "标准俄罗斯方块手感" },
+        { "letter": "B", "value": "24", "label": "24 行（更高）", "when": "想要更长的一局" }
+      ]
+    },
+    "起始等级": {
+      "question": "从几级开始？",
+      "default": "1",
+      "options": [
+        { "letter": "A", "value": "1", "label": "1 级（轻松）", "when": "正常开局" },
+        { "letter": "B", "value": "2", "label": "2 级（更快）", "when": "想要快节奏开局" }
+      ]
+    },
+    "起始间隔": {
+      "question": "起始下落间隔（毫秒）是多少？",
+      "default": "800",
+      "options": [
+        { "letter": "A", "value": "800", "label": "800ms", "when": "正常速度" },
+        { "letter": "B", "value": "600", "label": "600ms", "when": "偏快的开局" }
+      ]
+    },
+    "每级缩短": {
+      "question": "每升一级下落间隔缩短多少毫秒？",
+      "default": "70",
+      "options": [
+        { "letter": "A", "value": "70", "label": "70ms", "when": "平滑加速" },
+        { "letter": "B", "value": "50", "label": "50ms", "when": "更平缓的加速" }
+      ]
+    },
+    "最低间隔": {
+      "question": "下落间隔的下限是多少毫秒？",
+      "default": "120",
+      "options": [
+        { "letter": "A", "value": "120", "label": "120ms", "when": "保留操作空间" },
+        { "letter": "B", "value": "100", "label": "100ms", "when": "高等级更极限" }
+      ]
+    },
+    "每行得分": {
+      "question": "一级时消一行得多少分？",
+      "default": "100",
+      "options": [
+        { "letter": "A", "value": "100", "label": "100 分", "when": "经典计分" },
+        { "letter": "B", "value": "50", "label": "50 分", "when": "更看重等级倍率" }
+      ]
+    },
+    "等级行数": {
+      "question": "每消多少行升一级？",
+      "default": "10",
+      "options": [
+        { "letter": "A", "value": "10", "label": "10 行", "when": "标准节奏" },
+        { "letter": "B", "value": "5", "label": "5 行", "when": "升级更频繁" }
+      ]
+    }
+  },
+  "outputs": [
+    { "from": "tetris.ts.tpl", "to": "src/tetris.ts" },
+    { "from": "index.html.tpl", "to": "index.html" },
+    { "from": "tetris.test.mjs.tpl", "to": "tests/tetris.test.mjs" },
+    { "from": "package.json.tpl", "to": "dist/package.json" }
+  ],
+  "gates": [
+    {
+      "name": "type",
+      "command": ["tsc", "--noEmit", "--strict", "--target", "es2022", "--module", "es2022", "src/tetris.ts"]
+    },
+    {
+      "name": "build",
+      "command": ["tsc", "--strict", "--target", "es2022", "--module", "es2022", "--outDir", "dist", "src/tetris.ts"]
+    },
+    {
+      "name": "test",
+      "command": ["node", "--test", "tests/tetris.test.mjs"]
+    }
+  ]
+}

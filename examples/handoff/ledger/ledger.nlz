@@ -1,0 +1,11 @@
+# 记账本：一条规则、四个用例；路由用 ? 交给 filler 决定
+包 ledger
+栈 py/fastapi/sqlite
+实体 账目: id:int, 摘要:str, 金额:float
+槽 路由 = ?
+槽 错误语言 = zh
+规则 摘要为空 -> 400 "摘要不能为空"
+测试 POST /tasks 带 摘要="买菜", 金额=12.5 期望 201
+测试 POST /tasks 带 摘要="", 金额=1 期望 400
+测试 GET /tasks 期望 200
+测试 GET /tasks/999 期望 404

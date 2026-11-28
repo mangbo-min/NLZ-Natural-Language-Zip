@@ -1,0 +1,12 @@
+# 片段槽示例：额外校验由「片段」提供，引擎限行/禁结构/查符号，门禁裁决对错
+包 todo
+栈 py/fastapi/sqlite
+实体 任务: id:int, title:str, done:bool=false
+槽 路由 = /tasks
+槽 错误语言 = zh
+槽 校验片段 = ?
+规则 title为空 -> 400 "标题不能为空"
+测试 POST /tasks 带 title="" 期望 400
+测试 POST /tasks 带 title="买菜" 期望 201
+测试 POST /tasks 带 title="这是一个特别特别长的标题", done=true 期望 400
+测试 GET /tasks 期望 200

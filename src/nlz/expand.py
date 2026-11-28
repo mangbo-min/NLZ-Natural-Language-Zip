@@ -1,0 +1,634 @@
+"""expand()：模板 + Spec（+ 槽位决策）→ 生成文件，并**逐行记录来源**。
+
+两条不变量：
+1. 纯替换 —— 不读时间、随机数、环境变量，同输入逐字节同输出；
+2. 每一行生成代码都有一条来源（模板行 + 说明书行 + 槽位决策），由 write() 落成 map.json。
+   这就是 0007 欠的第一笔账：可追溯不是事后补的，是渲染时就带着的。
+"""
+
+from __future__ import annotations
+
+import ast
+import hashlib
+import json
+import re
+import textwrap
+from dataclasses import dataclass, field as dc_field
+from pathlib import Path
+
+from .errors import NlzError
+from .parse import Entity, Field, Spec
+from .slots import requests_for, resolve as resolve_decisions
+
+# 栈 → 模板目录。一个语言一套模板，不做注册表、不做多模板选择。
+STACKS = {"py/fastapi/sqlite": "py-fastapi", "ts/canvas": "ts-canvas"}
+PY_TYPES = {"int": "int", "str": "str", "bool": "bool", "float": "float"}
+DEFAULT_LITERALS = {"true": "True", "false": "False"}
+SAMPLE_FALLBACK = {"int": "1", "float": "1.0", "bool": "True", "str": '""'}
+
+# 块里允许出现的占位符。出现别的直接报错，不静默留空。
+BLOCK_ALLOWED = {
+    "fields": ("name", "type", "default", "sample"),
+    "rules": ("field", "status", "message", "expr"),
+    "tests": ("func", "call", "method", "path", "status", "body", "kwargs"),
+}
+
+GENERATED_TEMPLATE = "(generated)"
+
+QUOTE = chr(34)
+BACKSLASH = chr(92)
+
+
+@dataclass(frozen=True)
+class LineProv:
+    tpl: str
+    tpl_line: int
+    nlz: int | None
+    slot: dict | None = None
+
+
+@dataclass(frozen=True)
+class RenderedFile:
+    text: str
+    prov: tuple[LineProv, ...]
+
+
+@dataclass(frozen=True)
+class Expanded:
+    files: dict  # 相对路径 → RenderedFile（含 manifest.json）
+    context: dict
+    slots: dict  # 实际生效的槽位值
+    gates: list | None
+
+
+# --------------------------------------------------------------------------- #
+# 模板 → token 流
+# --------------------------------------------------------------------------- #
+
+
+@dataclass
+class _Tok:
+    kind: str  # text | scalar | block | fragment
+    text: str = ""
+    name: str = ""
+    line: int = 0
+    indent_text: str = ""  # 片段占位符独占一行时，行首的缩进
+    children: list = dc_field(default_factory=list)
+
+
+_PLACEHOLDER = re.compile(r"\{\{([^{}]*)\}\}")
+
+
+def _line_of(text: str, index: int) -> int:
+    return text.count("\n", 0, index) + 1
+
+
+def _parse_template(text: str) -> list[_Tok]:
+    root: list[_Tok] = []
+    stack: list[list[_Tok]] = [root]
+    open_names: list[str] = []
+    position = 0
+    for match in _PLACEHOLDER.finditer(text):
+        if match.start() > position:
+            stack[-1].append(_Tok("text", text=text[position : match.start()], line=_line_of(text, position)))
+        raw = match.group(1).strip()
+        line = _line_of(text, match.start())
+        if raw.startswith("#"):
+            name = raw[1:].strip()
+            if name not in BLOCK_ALLOWED:
+                raise NlzError("E_SLOT", f"模板第 {line} 行有未知的块 {{{{#{name}}}}}")
+            block = _Tok("block", name=name, line=line)
+            stack[-1].append(block)
+            stack.append(block.children)
+            open_names.append(name)
+        elif raw.startswith("片段:"):
+            name = raw[3:].strip()
+            if not name:
+                raise NlzError("E_SLOT", f"模板第 {line} 行的片段占位符没有名字")
+            line_start = text.rfind("\n", 0, match.start()) + 1
+            indent = text[line_start:match.start()]
+            line_end = text.find("\n", match.end())
+            tail = text[match.end(): line_end if line_end != -1 else len(text)]
+            if indent.strip() or tail.strip():
+                raise NlzError(
+                    "E_SLOT",
+                    f"模板第 {line} 行的 {{{{片段:{name}}}}} 必须独占一行（前面只能有缩进）",
+                )
+            stack[-1].append(_Tok("fragment", name=name, line=line, indent_text=indent))
+        elif raw.startswith("/"):
+            name = raw[1:].strip()
+            if not open_names or open_names[-1] != name:
+                raise NlzError("E_SLOT", f"模板第 {line} 行的 {{{{/{name}}}}} 没有对应的开始标记")
+            stack.pop()
+            open_names.pop()
+        else:
+            if not raw:
+                raise NlzError("E_SLOT", f"模板第 {line} 行有空占位符 {{{{}}}}")
+            stack[-1].append(_Tok("scalar", name=raw, line=line))
+        position = match.end()
+    if position < len(text):
+        stack[-1].append(_Tok("text", text=text[position:], line=_line_of(text, position)))
+    if open_names:
+        raise NlzError("E_SLOT", f"模板里有没闭合的块：{{{{#{open_names[-1]}}}}}")
+    return root
+
+
+# --------------------------------------------------------------------------- #
+# 渲染：输出「带来源的行」
+# --------------------------------------------------------------------------- #
+
+
+@dataclass
+class _Emit:
+    text: str = ""
+    newline: bool = False
+    tpl_line: int = 0
+    nlz: int | None = None
+    slot: dict | None = None
+
+
+def _emit_text(text: str, start_line: int, nlz: int | None, slot: dict | None, emits: list[_Emit]) -> None:
+    line = start_line
+    pieces = text.split("\n")
+    for index, piece in enumerate(pieces):
+        if piece:
+            emits.append(_Emit(text=piece, tpl_line=line, nlz=nlz, slot=slot))
+        if index < len(pieces) - 1:
+            emits.append(_Emit(newline=True, tpl_line=line, nlz=nlz, slot=slot))
+            line += 1
+
+
+def _lookup(name: str, tpl_line: int, context: dict, item: dict | None, item_nlz: int | None) -> tuple:
+    if item is not None and name in item:
+        return str(item[name]), item_nlz, None
+    scalars = context["scalars"]
+    if name in scalars:
+        meta = context["scalar_meta"].get(name) or {}
+        slot_name = meta.get("slot")
+        slot = {slot_name: str(scalars[name])} if slot_name else None
+        return str(scalars[name]), meta.get("nlz"), slot
+    raise NlzError("E_SLOT", f"模板第 {tpl_line} 行有不认识的占位符 {{{{{name}}}}}")
+
+
+def _render_tokens(
+    tokens: list[_Tok], context: dict, emits: list[_Emit], item: dict | None, item_nlz: int | None
+) -> None:
+    for tok in tokens:
+        if tok.kind == "text":
+            _emit_text(tok.text, tok.line, item_nlz, None, emits)
+        elif tok.kind == "scalar":
+            value, nlz, slot = _lookup(tok.name, tok.line, context, item, item_nlz)
+            _emit_text(value, tok.line, nlz, slot, emits)
+        elif tok.kind == "fragment":
+            fragment = (context.get("fragments") or {}).get(tok.name)
+            if fragment is None:
+                raise NlzError(
+                    "E_SLOT",
+                    f"模板第 {tok.line} 行要片段 {tok.name!r}，但 meta.json 没声明这个片段槽",
+                )
+            rows = fragment["text"].split("\n")
+            for index, piece in enumerate(rows):
+                if index and tok.indent_text:
+                    emits.append(
+                        _Emit(
+                            text=tok.indent_text,
+                            tpl_line=tok.line,
+                            nlz=fragment["nlz"],
+                            slot=fragment["slot"],
+                        )
+                    )
+                if piece:
+                    emits.append(
+                        _Emit(
+                            text=piece,
+                            tpl_line=tok.line,
+                            nlz=fragment["nlz"],
+                            slot=fragment["slot"],
+                        )
+                    )
+                if index < len(rows) - 1:
+                    emits.append(
+                        _Emit(
+                            newline=True,
+                            tpl_line=tok.line,
+                            nlz=fragment["nlz"],
+                            slot=fragment["slot"],
+                        )
+                    )
+        else:
+            allowed = BLOCK_ALLOWED[tok.name]
+            for child in tok.children:
+                if child.kind == "scalar" and child.name not in allowed:
+                    raise NlzError(
+                        "E_SLOT",
+                        "模板第 %d 行的块 {{#%s}} 里出现了未声明的占位符 {{%s}}"
+                        % (child.line, tok.name, child.name),
+                    )
+            for entry in context.get(tok.name) or []:
+                _render_tokens(tok.children, context, emits, entry, entry.get("_nlz"))
+
+
+def _group(emits: list[_Emit], tpl_name: str) -> tuple[str, tuple[LineProv, ...]]:
+    parts: list[str] = []
+    provs: list[LineProv] = []
+    line_tpl = 0
+    line_nlz: int | None = None
+    line_slot: dict | None = None
+    pending = False
+    for emit in emits:
+        if emit.newline:
+            parts.append("\n")
+            provs.append(LineProv(tpl_name, line_tpl or emit.tpl_line, line_nlz, line_slot))
+            line_tpl = 0
+            line_nlz = None
+            line_slot = None
+            pending = False
+            continue
+        parts.append(emit.text)
+        pending = True
+        if not line_tpl:
+            line_tpl = emit.tpl_line
+        if line_nlz is None and emit.nlz is not None:
+            line_nlz = emit.nlz
+        if emit.slot:
+            line_slot = dict(line_slot or {}, **emit.slot)
+    if pending:
+        parts.append("\n")
+        provs.append(LineProv(tpl_name, line_tpl, line_nlz, line_slot))
+    return "".join(parts), tuple(provs)
+
+
+def render_text(text: str, tpl_name: str, context: dict) -> RenderedFile:
+    emits: list[_Emit] = []
+    _render_tokens(_parse_template(text), context, emits, None, None)
+    rendered, prov = _group(emits, tpl_name)
+    return RenderedFile(rendered, prov)
+
+
+# --------------------------------------------------------------------------- #
+# 上下文：模板能看见什么
+# --------------------------------------------------------------------------- #
+
+
+def _default_expr(field: Field) -> str | None:
+    if field.default is None:
+        return None
+    literal = DEFAULT_LITERALS.get(field.default.lower(), field.default)
+    if field.type == "str" and literal[:1] not in (QUOTE, "'", BACKSLASH):
+        literal = f'"{literal}"'
+    return literal
+
+
+def _py_literal(value: object) -> str:
+    """说明书里的值 → Python 字面量（生成的是源码，不是 JSON）。"""
+    if isinstance(value, bool):
+        return "True" if value else "False"
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, float):
+        return repr(value)
+    if isinstance(value, dict):
+        return "{" + ", ".join(
+            f"{json.dumps(str(key), ensure_ascii=False)}: {_py_literal(item)}"
+            for key, item in value.items()
+        ) + "}"
+    if isinstance(value, (list, tuple)):
+        return "[" + ", ".join(_py_literal(item) for item in value) + "]"
+    return str(value)
+
+
+def _field_items(spec: Spec, entity: Entity | None) -> list[dict]:
+    if entity is None:
+        return []
+    items = []
+    for field in entity.fields:
+        # id 是主键，由模板固定生成（自增），不参与入参模型与列定义。
+        if field.name == "id":
+            continue
+        default = _default_expr(field)
+        sample = SAMPLE_FALLBACK[field.type]
+        for case in spec.tests:
+            if field.name in case.body:
+                sample = _py_literal(case.body[field.name])
+                break
+        items.append(
+            {
+                "name": field.name,
+                "type": PY_TYPES[field.type],
+                "default": "" if default is None else f" = {default}",
+                "sample": sample,
+                "_nlz": field.line,
+            }
+        )
+    return items
+
+
+def _rule_items(spec: Spec) -> list[dict]:
+    return [
+        {
+            "field": rule.field,
+            "status": rule.status,
+            "message": rule.message,
+            "expr": 'not str(payload.get("%s") or "").strip()' % rule.field,
+            "_nlz": rule.line,
+        }
+        for rule in spec.rules
+    ]
+
+
+def _test_items(spec: Spec, route: str | None, default_route: str | None) -> list[dict]:
+    items = []
+    for index, case in enumerate(spec.tests, start=1):
+        path = case.path
+        if route and default_route and path.startswith(default_route):
+            path = route + path[len(default_route) :]
+        body = _py_literal(case.body) if case.body else ""
+        items.append(
+            {
+                "func": f"test_case_{index}",
+                "call": case.method.lower(),
+                "method": case.method,
+                "path": path,
+                "status": case.status,
+                "body": body or "{}",
+                "kwargs": (", json=" + body) if body else "",
+                "_nlz": case.line,
+            }
+        )
+    return items
+
+
+_BANNED_NODES = (
+    ast.Import,
+    ast.ImportFrom,
+    ast.FunctionDef,
+    ast.AsyncFunctionDef,
+    ast.ClassDef,
+    ast.Lambda,
+    ast.Global,
+    ast.Nonlocal,
+    ast.Await,
+    ast.Yield,
+    ast.YieldFrom,
+    ast.With,
+    ast.AsyncWith,
+)
+
+
+def validate_fragment(text: str, request, line: int) -> str:
+    """片段是「一段函数体」：限行、禁结构、查符号；能不能跑由门禁裁决。"""
+    body = textwrap.dedent(text).strip("\n")
+    if not body.strip():
+        raise NlzError("E_SLOT", f"片段槽 {request.name!r} 的决策是空的（第 {line} 行）")
+    rows = [row for row in body.split("\n") if row.strip()]
+    if request.max_lines is not None and len(rows) > request.max_lines:
+        raise NlzError(
+            "E_SLOT",
+            f"片段 {len(rows)} 行，超过上限 {request.max_lines} 行（第 {line} 行）",
+        )
+    try:
+        tree = ast.parse("def _fragment(payload):\n" + textwrap.indent(body, "    ") + "\n")
+    except SyntaxError as error:
+        raise NlzError(
+            "E_SLOT",
+            f"片段不是合法的 Python 函数体：第 {error.lineno} 行 {error.msg}（第 {line} 行）",
+        ) from None
+    # 只看函数体里的节点：包一层的 def 是我们自己加的，不该被禁
+    nodes = [child for statement in tree.body[0].body for child in ast.walk(statement)]
+    for node in nodes:
+        if isinstance(node, _BANNED_NODES):
+            raise NlzError(
+                "E_SLOT",
+                f"片段里不允许 {type(node).__name__}（片段只是函数体，不是模块）",
+            )
+        if isinstance(node, ast.Attribute) and node.attr.startswith("__"):
+            raise NlzError("E_SLOT", f"片段里不允许访问 {node.attr}")
+        if isinstance(node, ast.Name) and node.id.startswith("__"):
+            raise NlzError("E_SLOT", f"片段里不允许 {node.id}")
+    if request.allowed:
+        allowed = set(request.allowed)
+        used = {node.id for node in nodes if isinstance(node, ast.Name)}
+        unknown = sorted(used - allowed)
+        if unknown:
+            raise NlzError(
+                "E_SLOT",
+                "片段用了允许表以外的名字：%s（允许：%s）"
+                % (", ".join(unknown), ", ".join(sorted(allowed))),
+            )
+    return body
+
+
+def context_for(spec: Spec, meta: dict, decisions: dict | None = None) -> dict:
+    """说明书 + 模板 + 决策 → 渲染上下文（scalars / scalar_meta / 四个块的数据）。"""
+    entity = spec.entities[0] if spec.entities else None
+    declared = meta.get("slots") or {}
+    requests = requests_for(meta)
+
+    merged = dict(decisions or {})
+    for name, value in spec.slots.items():
+        if name not in declared:
+            raise NlzError(
+                "E_SLOT",
+                f"说明书里的槽位 {name!r} 模板不认识（模板有：{', '.join(declared) or '无'}）",
+            )
+        if value is None:
+            if name not in merged:
+                raise NlzError(
+                    "E_SLOT",
+                    f"槽位 {name!r} 在说明书里写成 ?，需要 filler 给出决策"
+                    "（配置文件 / 人或模型；CLI 用 --decisions）",
+                )
+            continue
+        if declared[name].get("type") == "fragment":
+            raise NlzError(
+                "E_SLOT",
+                f"片段槽 {name!r} 只能在说明书里写成 ?（片段内容由决策文件提供，不能钉死）",
+            )
+        if name in merged and merged[name] != value:
+            raise NlzError(
+                "E_SLOT",
+                f"槽位 {name!r} 冲突：说明书写的 {value!r}，决策给的是 {merged[name]!r}",
+            )
+        merged[name] = value
+    chosen = resolve_decisions(requests, merged)
+
+    scalars: dict = {"包": spec.package, "栈": spec.stack}
+    scalar_meta: dict = {
+        "包": {"nlz": spec.package_line},
+        "栈": {"nlz": spec.stack_line},
+    }
+    if entity is not None:
+        scalars["实体"] = entity.name
+        scalar_meta["实体"] = {"nlz": entity.line}
+    else:
+        scalars["实体"] = spec.package
+        scalar_meta["实体"] = {"nlz": spec.package_line}
+
+    fragment_names = {request.name for request in requests if request.type == "fragment"}
+    for name, value in chosen.items():
+        if name in fragment_names:
+            continue
+        scalars[name] = value
+        scalar_meta[name] = {"nlz": spec.slot_lines.get(name, spec.stack_line), "slot": name}
+
+    fragments: dict = {}
+    for request in requests:
+        if request.type != "fragment":
+            continue
+        line = spec.slot_lines.get(request.name)
+        body = validate_fragment(chosen[request.name], request, line or spec.stack_line)
+        fragments[request.name] = {
+            "text": body,
+            "nlz": line,
+            "slot": {
+                request.name: "片段 %d 行 sha256:%s"
+                % (len(body.split("\n")), hashlib.sha256(body.encode("utf-8")).hexdigest()[:12])
+            },
+        }
+
+    route = scalars.get("路由")
+    if route:
+        scalars["表名"] = route.strip("/").replace("/", "_")
+        scalar_meta["表名"] = scalar_meta["路由"]
+
+    if entity is not None:
+        scalars["字段名列表"] = json.dumps(
+            [field.name for field in entity.fields if field.name != "id"], ensure_ascii=False
+        )
+        scalar_meta["字段名列表"] = {"nlz": entity.line}
+
+    language = scalars.get("错误语言", "zh")
+    entity_name = entity.name if entity else ""
+    scalars["消息_不存在"] = "not found" if language == "en" else f"{entity_name}不存在"
+    scalar_meta["消息_不存在"] = scalar_meta.get("错误语言") or {"nlz": spec.stack_line}
+
+    default_route = None
+    if "路由" in declared:
+        options = [option["value"] if isinstance(option, dict) else option for option in declared["路由"].get("options") or []]
+        default_route = options[0] if options else declared["路由"].get("default")
+
+    return {
+        "scalars": scalars,
+        "scalar_meta": scalar_meta,
+        "fields": _field_items(spec, entity),
+        "rules": _rule_items(spec),
+        "tests": _test_items(spec, route, default_route),
+        "fragments": fragments,
+    }
+
+
+# --------------------------------------------------------------------------- #
+# 入口
+# --------------------------------------------------------------------------- #
+
+
+def read_meta(template_dir: Path) -> dict:
+    meta_path = Path(template_dir) / "meta.json"
+    if not meta_path.is_file():
+        raise NlzError("E_SLOT", f"模板目录缺少 meta.json：{template_dir}")
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise NlzError("E_SLOT", f"meta.json 不是合法 JSON：{meta_path}（{error}）") from None
+    if not isinstance(meta, dict):
+        raise NlzError("E_SLOT", f"meta.json 顶层必须是对象：{meta_path}")
+    return meta
+
+
+def resolve(stack: str, templates_root: Path) -> Path:
+    name = STACKS.get(stack)
+    if name is None:
+        raise NlzError("E_SLOT", f"不认识的栈 {stack!r}（已知：{', '.join(STACKS)}）")
+    directory = Path(templates_root) / name
+    if not (directory / "meta.json").is_file():
+        raise NlzError("E_SLOT", f"模板目录缺少 meta.json：{directory}")
+    return directory
+
+
+def _safe_output(relative: str, meta_path: Path) -> str:
+    """产物路径必须是相对、不含 .. 的 posix 路径：模板不能写到包外。"""
+    if not relative or relative.startswith("/") or "\\" in relative:
+        raise NlzError("E_SLOT", f"{meta_path} 里的输出路径不合法：{relative!r}")
+    if any(part in ("..", "") for part in relative.split("/")):
+        raise NlzError("E_SLOT", f"{meta_path} 里的输出路径不合法：{relative!r}")
+    return relative
+
+
+def _manifest(spec: Spec, context: dict, outputs: list[str]) -> RenderedFile:
+    data = {
+        "package": spec.package,
+        "stack": spec.stack,
+        "entity": context["scalars"]["实体"],
+        "route": context["scalars"].get("路由", ""),
+        "files": sorted(outputs) + ["manifest.json"],
+        "generator": "nlz",
+    }
+    text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    prov = tuple(
+        LineProv(GENERATED_TEMPLATE, index + 1, spec.package_line, None)
+        for index in range(text.count("\n"))
+    )
+    return RenderedFile(text, prov)
+
+
+def expand(spec: Spec, template_dir: Path, decisions: dict | None = None) -> Expanded:
+    template_dir = Path(template_dir)
+    meta = read_meta(template_dir)
+    context = context_for(spec, meta, decisions)
+
+    files: dict = {}
+    for output in meta.get("outputs") or []:
+        source_name = output.get("from") if isinstance(output, dict) else None
+        target_name = output.get("to") if isinstance(output, dict) else None
+        if not source_name or not target_name:
+            raise NlzError("E_SLOT", f"{template_dir / 'meta.json'} 的 outputs 项要有 from 和 to")
+        if not re.fullmatch(r"[A-Za-z0-9._-]+", str(source_name)):
+            raise NlzError("E_SLOT", f"模板文件名不合法：{source_name!r}")
+        source = template_dir / str(source_name)
+        try:
+            text = source.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            raise NlzError("E_SLOT", f"模板文件不存在：{source}") from None
+        files[_safe_output(str(target_name), template_dir / "meta.json")] = render_text(
+            text, str(source_name), context
+        )
+
+    slots = {
+        name: str(context["scalars"][name])
+        for name, meta_item in context["scalar_meta"].items()
+        if meta_item.get("slot") and name in context["scalars"]
+    }
+    files["manifest.json"] = _manifest(spec, context, list(files))
+    return Expanded(files=files, context=context, slots=slots, gates=meta.get("gates"))
+
+
+def build_map(spec: Spec, expanded: Expanded, template_name: str) -> dict:
+    """map.json：每个生成文件的每一行 → 模板行 + 说明书行 + 槽位决策。"""
+    files: dict = {}
+    used_lines: dict = {}
+    for relative in sorted(expanded.files):
+        rendered = expanded.files[relative]
+        entries = []
+        for number, prov in enumerate(rendered.prov, start=1):
+            entries.append(
+                {
+                    "n": number,
+                    "tpl": prov.tpl,
+                    "tpl_line": prov.tpl_line,
+                    "nlz": prov.nlz,
+                    "slot": prov.slot,
+                }
+            )
+            if prov.nlz is not None:
+                used_lines[prov.nlz] = spec.lines.get(prov.nlz, "")
+        files[relative] = {"lines": entries}
+    return {
+        "version": 1,
+        "package": spec.package,
+        "stack": spec.stack,
+        "source": spec.source,
+        "template": template_name,
+        "slots": expanded.slots,
+        "files": files,
+        "nlz_lines": {str(number): used_lines[number] for number in sorted(used_lines)},
+    }

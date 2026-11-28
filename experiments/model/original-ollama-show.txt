@@ -1,0 +1,12 @@
+  Model
+    architecture        qwen35     
+    parameters          752.39M    
+    context length      262144     
+    embedding length    1024       
+    quantization        Q4_K_M     
+
+  Capabilities
+    tools         
+    thinking      
+    completion    
+
