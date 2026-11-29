@@ -17,6 +17,9 @@ from .lock import LOCK_NAME, write_lock as write_lock_file
 from .mapfile import explain as explain_line
 from .parse import parse
 from .slots import load_decisions, requests_for, requests_json
+from .router import route
+from .tasks import check_decisions, infer_fragment_hint, task_package
+from . import model as model_client
 from .write import build
 
 DEFAULT_TEMPLATES = Path(__file__).resolve().parents[2] / "templates"
@@ -56,6 +59,73 @@ def cmd_slots(args) -> int:
         "requests": requests_json(requests_for(meta), delegated),
     }
     print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_fill(args) -> int:
+    spec = _read_spec(args.file)
+    meta = read_meta(resolve(spec.stack, Path(args.templates_root).resolve()))
+    decisions = load_decisions(args.decisions) if args.decisions else {}
+
+    sources = []
+
+    if args.choice_model:
+
+        def choice_source(missing, model=args.choice_model):
+            return {
+                request.name: model_client.ask_letter(
+                    request, url=args.url, model=model, timeout=args.timeout
+                )
+                for request in missing
+                if request.type == "choice"
+            }
+
+        sources.append(("choice-model", choice_source))
+
+    if args.fragment_model:
+        hint = infer_fragment_hint(spec)
+
+        def fragment_source(missing, model=args.fragment_model):
+            context = "\n".join(
+                "  " + line
+                for number, line in sorted(spec.lines.items())
+                if line.strip().startswith(("规则", "测试"))
+            )
+            return {
+                request.name: model_client.ask_fragment(
+                    request,
+                    url=args.url,
+                    model=model,
+                    timeout=args.timeout,
+                    context=context,
+                    hint=hint,
+                )
+                for request in missing
+                if request.type == "fragment"
+            }
+
+        sources.append(("fragment-model", fragment_source))
+
+    chosen, attempts = route(spec, meta, decisions, sources)
+    target = Path(args.out)
+    target.write_text(
+        json.dumps(chosen, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
+    for attempt in attempts:
+        print(attempt.line())
+    print(f"ok: 已写入 {target}（{len(chosen)} 个槽位）")
+    return 0
+
+
+def cmd_tasks(args) -> int:
+    spec = _read_spec(args.file)
+    meta = read_meta(resolve(spec.stack, Path(args.templates_root).resolve()))
+    package = task_package(spec, meta)
+    if args.decisions:
+        decisions = load_decisions(args.decisions)
+        check_decisions(spec, meta, decisions)
+        package["decisions_valid"] = True
+    print(json.dumps(package, ensure_ascii=False, indent=2))
     return 0
 
 
@@ -111,6 +181,23 @@ def build_parser() -> argparse.ArgumentParser:
     slots.add_argument("file")
     slots.add_argument("--templates-root", default=str(DEFAULT_TEMPLATES))
     slots.set_defaults(func=cmd_slots)
+
+    fill = sub.add_parser("fill", help="按来源优先级填决策，填不满就追问")
+    fill.add_argument("file")
+    fill.add_argument("-o", "--out", required=True)
+    fill.add_argument("--decisions", default=None, help="已有的决策文件（最高优先）")
+    fill.add_argument("--choice-model", default=None, help="选择题用的模型（回字母）")
+    fill.add_argument("--fragment-model", default=None, help="片段槽用的模型（写函数体）")
+    fill.add_argument("--url", default=model_client.DEFAULT_URL)
+    fill.add_argument("--timeout", type=float, default=60.0)
+    fill.add_argument("--templates-root", default=str(DEFAULT_TEMPLATES))
+    fill.set_defaults(func=cmd_fill)
+
+    tasks_cmd = sub.add_parser("tasks", help="输出结构化任务包（输入编译器）")
+    tasks_cmd.add_argument("file")
+    tasks_cmd.add_argument("--decisions", default=None, help="给了就先过 Schema 校验")
+    tasks_cmd.add_argument("--templates-root", default=str(DEFAULT_TEMPLATES))
+    tasks_cmd.set_defaults(func=cmd_tasks)
 
     lock = sub.add_parser("lock", help="写 templates.lock")
     lock.add_argument("--templates-root", default=str(DEFAULT_TEMPLATES))

@@ -1,0 +1,7 @@
+NAME                    ID              SIZE      MODIFIED       
+nlz-frag:v1             818b3cade787    529 MB    11 minutes ago    
+nlz-slot:v1             02956ecf0c64    529 MB    10 hours ago      
+nlz-slot:v2             d7042094015b    529 MB    10 hours ago      
+qwen3.5-wsp:0.8b        800ef9e61f48    529 MB    11 hours ago      
+deepseek-r1:Qwen2-7B    27b94b12ba63    4.7 GB    2 months ago      
+deepseek-r1:7b          755ced02ce7b    4.7 GB    2 months ago      

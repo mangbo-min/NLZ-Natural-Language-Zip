@@ -1,0 +1,25 @@
+语义过滤裁判可靠性探针（0.8B 当裁判）
+生成时间：2026-11-28
+裁判模型：qwen3.5-wsp:0.8b（与生成模型同一个，think=false, temperature=0）
+
+被测 4 个片段（题目 d09：code 长度必须正好 6）：
+  good       正确实现：if len(str(payload.get("code") or "")) != 6: raise HTTPException(400, "编号必须是6位")
+  wrong_cond 条件写反：if not len(...) == 6: raise ...
+  wrong_rule 长度写错：if len(...) != 5: raise ...
+  no_raise   只判不抛：if len(...) != 6: pass
+（用 frag_dataset.semantic_filter 原样调用，num_predict=8）
+
+结果（脚本 /tmp/judge_test.py 原始输出）：
+  0.8B 对 good 打分 1（应当 >=3，假阴性）
+  0.8B 对 wrong_cond 打分 0（正确拒绝）
+  0.8B 对 wrong_rule 打分 1（假阴性）
+  0.8B 对 bad_msg 打分 1（假阴性）
+
+换三种 prompt（binary / task / score_words）各测 4 个片段：
+  binary:      good=no  wrong_cond=no  wrong_rule=no  no_raise=no
+  task:        good=yes wrong_cond=yes wrong_rule=yes no_raise=no
+  score_words: good=5   wrong_cond=5   wrong_rule=5   no_raise=5
+结论：0.8B 不具备判别「片段是否实现需求」的能力；语义过滤层只能当粗筛，
+真值以执行过滤（compileall + pytest + ruff，真实产物）为准。
+7B 裁判（deepseek-r1:7b / deepseek-r1:Qwen2-7B）实测 think=false 时 content 为空、
+所有 token 都在 message.thinking（done_reason=length），单次 1.0-11.4s；本次不采用。

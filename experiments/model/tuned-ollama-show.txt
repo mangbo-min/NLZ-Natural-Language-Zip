@@ -1,0 +1,22 @@
+  Model
+    architecture        qwen35     
+    parameters          752.39M    
+    context length      262144     
+    embedding length    1024       
+    quantization        Q4_K_M     
+
+  Capabilities
+    tools         
+    thinking      
+    completion    
+
+  Parameters
+    top_p          1      
+    num_predict    240    
+    temperature    0      
+
+  System
+    你是 NLZ 片段生成器。你的输出会被直接插进下面这个函数体里，缩进由宿主补好：    
+    def _check(payload: dict) -> None:                                             
+    ...                                                                            
+

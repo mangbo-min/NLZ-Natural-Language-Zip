@@ -1,0 +1,11 @@
+引擎片段槽校验兼容性（src/nlz/expand.py::validate_fragment，2026-11-28）
+槽位: 校验片段 max_lines=4 allowed=['payload', 'str', 'len', 'HTTPException'] fallback='return None'
+accepted.jsonl: 33/33 通过引擎校验
+tuned-heldout: 12/12 通过引擎校验
+baseline-heldout: 2/12 通过引擎校验
+  - E_SLOT: 片段用了允许表以外的名字：isinstance（允许：HTTPException, len, payload, str）
+  - E_SLOT: 片段 7 行，超过上限 4 行（第 1 行）
+  - E_SLOT: 片段 6 行，超过上限 4 行（第 1 行）
+  - E_SLOT: 片段 12 行，超过上限 4 行（第 1 行）
+  - E_SLOT: 片段用了允许表以外的名字：float, int, isinstance, rating（允许：HTTPException, len, payload, str）
+  - E_SLOT: 片段 5 行，超过上限 4 行（第 1 行）

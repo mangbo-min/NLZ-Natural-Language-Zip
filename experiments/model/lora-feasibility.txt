@@ -1,0 +1,95 @@
+# 真 LoRA 可行性证据（2026-11-28，实测）
+
+## 1. 本机现状：训练栈不存在
+```
+$ python -m pip list | grep -iE "torch|transformers|peft|accelerate|datasets|trl"
+(无输出：一个都没装)
+
+$ .venv-train/Scripts/python.exe -m pip list
+Package Version
+------- -------
+pip     26.2.1
+```
+
+## 2. 权重：只有 GGUF，没有 HF safetensors
+```
+$ ls D:/mangbo/Documents/models/qwen3.5-0.8b-wsp/
+Modelfile
+fetch.sh
+model.Q4_K_M.gguf
+
+$ sha256sum model.Q4_K_M.gguf
+fb552fa730705398675f49b08c9b15cc38e39a23ee1242b2b213021280a54740  D:/mangbo/Documents/models/qwen3.5-0.8b-wsp/model.Q4_K_M.gguf
+
+GGUF 元信息（strings 抽取）：base_model = Qwen/Qwen3.5-0.8B；finetune = weight-space-programming；架构 qwen35
+```
+
+## 3. 工具链能不能装？（pip 解析实测，未真装）
+```
+$ .venv-train/Scripts/python.exe -m pip install --dry-run torch transformers peft datasets accelerate trl gguf
+Would install ... torch-2.15.0 transformers-5.24.1 peft-0.22.0 trl-1.19.0 datasets-5.2.0 accelerate-1.16.0 gguf-0.19.0
+
+$ pip install --dry-run -v torch --index-url https://download.pytorch.org/whl/cu128
+Downloading torch-2.11.0%2Bcu128-cp313-cp313-win_amd64.whl.metadata
+Would install ... torch-2.11.0+cu128 ...
+$ curl -sIL .../torch-2.11.0%2Bcu128-cp313-cp313-win_amd64.whl | grep content-length
+Content-Length: 2753196039
+```
+
+## 4. 权重与网络（本机直连 HF 不通，镜像可达）
+```
+$ curl -s -o /dev/null -w "%{http_code}" https://huggingface.co/api/models/prithivMLmods/...
+000（15s 超时/连不上）
+$ curl -s -o /dev/null -w "%{http_code}" https://hf-mirror.com/api/models/...
+200
+$ curl -sIL https://hf-mirror.com/RikiyaT/Qwen3.5-0.8B-weight-space-programming/resolve/main/model.safetensors-00001-of-00001.safetensors
+Content-Length: 1746943032
+（约 1.747 GB；同族仓库 RikiyaT / ML-Intern-lab / ovexhugi / Realuxxx 各有 safetensors，
+  但都不是本机 GGUF 的逐字节同源导出，量化前的原始权重需重新对齐）
+```
+
+## 5. 训练/托管链路缺什么
+```
+$ ollama --version
+ollama version is 0.34.0
+$ ollama create --help   # 只有 create/show/run/pull/push 之类，没有 train/finetune
+Create a model
+
+Usage:
+  ollama create MODEL [flags]
+
+Flags:
+      --draft-quantize string   Quantize draft model to this level
+      --experimental            Enable experimental safetensors model creation
+  -f, --file string             Name of the Modelfile (default "Modelfile")
+  -h, --help                    help for create
+  -q, --quantize string         Quantize model to this level (e.g. q4_K_M)
+
+
+ollama Modelfile 的 ADAPTER 只能挂**已经训练好的** LoRA（且需 llama.cpp 格式 adapter）；
+社区记录 ollama 0.34.1 起 ollama create 直接拒绝 ADAPTER 指令（本机 0.34.0）。
+llama.cpp 的 convert_hf_to_gguf.py / llama-finetune 本机都不存在（where 无结果）。
+```
+
+## 6. 硬件/磁盘
+```
+name, compute_cap, memory.total [MiB], driver_version
+NVIDIA GeForce RTX 5060, 12.0, 8151 MiB, 616.92
+D:\        732G 338G  394G  47% D:\
+```
+
+## 7. 结论与要补齐的东西
+
+| 步骤 | 现状 | 需要 |
+|---|---|---|
+| 拿到可训练的 HF 权重 | 只有 Q4_K_M GGUF；HF 直连不通 | 经 hf-mirror 下 1.75GB safetensors（有多个 WSP 派生仓库） |
+| 装训练栈 | 全局与 .venv-train 都没有 | torch cu128 2.75GB + transformers/peft/datasets ~200MB |
+| 训练 LoRA | 需要 GPU；8151MiB / compute 12.0 | LoRA fp16 理论可放；全参 AdamW 需 >10GB，放不下 |
+| 合并 + 导出 GGUF | 无 llama.cpp 转换脚本 | 下 llama.cpp、跑 convert_hf_to_gguf.py（qwen3_5 新架构支持未验证） |
+| 进 ollama | ollama 不能训练，也不挂 adapter | 合并后的 GGUF 才能 ollama create |
+
+本次实测边界：依赖解析、权重可用性、网络、显存都量过了；**没有下载 1.75GB 权重、
+没有安装 2.75GB CUDA 轮子、没有训练**。原因是这条链至少还要 4.5GB 下载 + 训练/合并/转换
+三个未知数（qwen3_5 架构导出、Blackwell sm_120、8GB 显存），超出本任务边界；
+本任务真正交付的是可落地的 Modelfile 特调 + 约束解码兜底，而不是一次没跑完的 LoRA。
+如果以后要真做：上面 5 步是完整顺序，且第 4 步（HF→GGUF）必须先用一个极小步数冒烟验证。

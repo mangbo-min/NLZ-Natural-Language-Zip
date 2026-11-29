@@ -56,6 +56,25 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Content-Type: application/j
   -d '{"title":""}' http://127.0.0.1:8792/todos                             # 400
 ```
 
+## 输入编译器：任务包
+
+```bash
+python -m nlz tasks examples/todo.nlz
+python -m nlz tasks examples/todo.nlz --decisions examples/decisions.json   # 先过 Schema 再放行
+```
+
+任务包是给「人 / 小模型 / 高级模型」的同一份结构化输入：
+
+| 字段 | 内容 |
+| --- | --- |
+| `schema` | 决策文件的形状：choice 槽是 `enum`，fragment 槽是 `max_lines/allowed/fallback`；`required` 是必须有人决定的槽位 |
+| `evidence` | 说明书里支撑这次构建的原句 + 行号（知识绑定） |
+| `questions` | 缺字段时该问什么（追问文本，含选项/约束） |
+| `expected_format` / `constraints` | 期望输出形态与硬约束 |
+
+决策坏掉（多键 / 类型错 / 值不在选项 / 与说明书冲突 / 该给没给）在**编译器阶段**就 `E_SLOT`，
+不会等到展开。`--decisions` 通过时任务包带 `decisions_valid: true`。
+
 ## 三条硬保证
 
 1. **可复现**：模板内容被 `templates.lock` 的 sha256 锁住，`build` 前强制校验；
@@ -68,8 +87,8 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Content-Type: application/j
 ## 目录结构
 
 ```text
-src/nlz/            parse 六条语句 · expand 槽位/占位符 · write 唯一写入口 · gate 门禁
-                    lock 模板锁 · slots 决策协议 · mapfile explain · __main__ CLI
+src/nlz/            parse 六条语句 · expand 槽位/占位符/片段 · write 唯一写入口 · gate 门禁
+                    lock 模板锁 · slots 决策协议 · tasks 输入编译器 · mapfile explain · __main__ CLI
 templates/
   py-fastapi/       meta.json + 5 个 .tpl（FastAPI + sqlite + pytest，门禁 compile/pytest/ruff）
   ts-canvas/        meta.json + 模板（ts/canvas，门禁 tsc type/build + node --test）
@@ -79,11 +98,54 @@ examples/
   tetris.nlz        ts/canvas 样例（无实体，只有槽）
   handoff/          三个交接样例：说明书 → nlz slots 题面 → decisions → build 产物
 docs/GRAMMAR.md     六条语句完整参考（与 parse.py 行为逐条对齐）
+docs/FRAGMENT-TUNING.md  片段数据流水线 + nlz-frag:v1 特调与基线对比
 docs/MODEL-FILLER.md  小模型只回选项字母的 filler 用法
 tests/              仓库测试（parse/build/lock/slots/map/examples/ts 栈）
 scripts/            accept.sh、accept_tetris.sh、fill_with_model.py
 templates.lock      模板哈希锁
 ```
+
+## 小模型现状（都是实测，不是设想）
+
+| 任务 | 模型 | 结果 | 依据 |
+| --- | --- | --- | --- |
+| 槽位选择（回字母） | `qwen3.5-wsp:0.8b` | 意图→选项 12/12（0007 数据） | [scripts/fill_with_model.py](scripts/fill_with_model.py) |
+| 片段生成（写函数体） | `qwen3.5-wsp:0.8b` 基线 | held-out 12 题：**2/12** | [docs/FRAGMENT-TUNING.md](docs/FRAGMENT-TUNING.md) |
+| 片段生成（写函数体） | `nlz-frag:v1`（Modelfile 特调） | held-out 12 题：**9/12（75%）** | 同上 |
+
+特调**没有动权重**：只是把片段契约 + 4 个 few-shot 烘进 SYSTEM，`temperature=0`；原模型
+`qwen3.5-wsp:0.8b` 的 ID（`800ef9e61f48`）与 GGUF sha256 前后逐字节一致（证据在
+`experiments/model/original-*` 与 `after-*`）。真 LoRA 的边界写在
+`experiments/model/lora-feasibility.txt`：本机只有 Q4_K_M GGUF、无训练工具链、ollama 不训练，
+至少还要 4.5 GB 下载 + HF→GGUF 转换，本次没走。
+
+> 结论：0.8B 当「槽位选择器」和「片段写手」都可用，但当**语义裁判**判别力不足
+> （4 个探针只中 1 个，见 `judge-reliability.txt`）——所以流水线的语义层只做粗筛，
+> 真值以执行过滤（编译/测试/lint）为准。
+
+## 决策路由：`nlz fill`
+
+```bash
+python -m nlz fill examples/todo.nlz -o decisions.json --choice-model qwen3.5-wsp:0.8b
+python -m nlz fill examples/fragment.nlz -o decisions.json --fragment-model nlz-frag:v1
+```
+
+来源优先级：**说明书里写死 > decisions 文件 > 模型**。每个来源失败只记一笔、交给下一个，
+**不重试**（0007 实测：报错回灌 2 轮仍 0/9）。全都填不上就 `E_SLOT`，并把「该问什么」写出来：
+
+```text
+没有决策来源能填满这些槽位（还没开始展开）：
+  路由 —— 追问：接口路由前缀用哪个？（可选：A=/tasks；B=/todos；C=/items）
+  各来源的尝试：
+    [choice-model] 填了 0 个，问题：E_SLOT: 模型返回 HTTP 404：model not found
+```
+
+> 片段槽有额外一层：`nlz tasks` 会从「2xx 放过 vs 4xx 拒绝」的用例归纳一行**条件 hint**
+> （空值 / 字符串长度 / 数值区间 / 等值枚举 / 布尔互斥 / 合取；归纳不出来就写
+> 「无法从用例归纳」，不硬凑），放进 `schema.properties.<片段槽>.hint` 与 questions。
+> `nlz fill --fragment-model` 和 `scripts/fill_fragment.py` 都优先用它；模型只负责把条件
+> 落成合法函数体，门禁仍是唯一裁判。为什么不让模型自己归纳：0.8B 会编字段、写反、
+> 或只实现一半（实测见 `docs/FRAGMENT-TUNING.md` 第 10 节）。
 
 ## 当前限制
 

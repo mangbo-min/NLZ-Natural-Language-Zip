@@ -1,0 +1,84 @@
+{
+  "stats": {
+    "raw": 223,
+    "hard": {
+      "passed": 93,
+      "rejected": 130,
+      "reasons": {
+        "H_BAD_STATUS": 20,
+        "H_BAD_MESSAGE": 20,
+        "H_NAME": 20,
+        "H_IMPORT": 18,
+        "H_DEF": 18,
+        "H_DUNDER": 18,
+        "H_LINE_BUDGET": 16
+      }
+    },
+    "execution": {
+      "passed": 72,
+      "rejected": 21,
+      "reasons": {
+        "X_TEST": 21
+      }
+    },
+    "semantic": {
+      "passed": 65,
+      "rejected": 7,
+      "reasons": {
+        "S_LOW_SCORE": 7
+      }
+    },
+    "quality": {
+      "passed": 33,
+      "rejected": 32,
+      "reasons": {
+        "Q_BELOW_THRESHOLD": 32
+      }
+    },
+    "accepted": 33,
+    "rejected_total": 190
+  },
+  "semantic_min": 3,
+  "quality_threshold": 0.86,
+  "quality_weights": {
+    "exec": 0.4,
+    "contract": 0.1,
+    "message": 0.25,
+    "parsimony": 0.15,
+    "semantic": 0.1
+  },
+  "max_lines": 4,
+  "allowed_names": [
+    "HTTPException",
+    "len",
+    "payload",
+    "str"
+  ],
+  "judge_model": "qwen3.5-wsp:0.8b",
+  "dev_questions": [
+    "d01_empty_title",
+    "d02_title_max20",
+    "d03_status_enum",
+    "d04_priority_range",
+    "d05_bool_mutex",
+    "d06_closed_needs_note",
+    "d07_score_bounds",
+    "d08_two_required",
+    "d09_code_len6",
+    "d10_quantity_positive"
+  ],
+  "heldout_questions": [
+    "h01_empty_body",
+    "h02_name_max10",
+    "h03_kind_enum",
+    "h04_level_range",
+    "h05_two_bool_mutex",
+    "h06_mode_reason",
+    "h07_rating_bounds",
+    "h08_contact_required",
+    "h09_tag_len",
+    "h10_amount_positive",
+    "h11_cancelled_reason",
+    "h12_blank_title"
+  ]
+}
