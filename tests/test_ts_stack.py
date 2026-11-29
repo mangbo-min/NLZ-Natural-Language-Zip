@@ -75,3 +75,29 @@ def test_slot_value_reaches_generated_code_and_map(tmp_path, templates_root):
     assert traced, "map.json 里 board.w 的行必须带槽位决策来源"
     assert any(entry["n"] == line_number for entry in traced), "board.w 决策要指向真正生成的那一行"
     assert all(entry["nlz"] == 3 for entry in traced if entry["n"] == line_number)
+
+
+def test_audit_accepts_compiler_artifact_but_not_unknown_files(tmp_path, templates_root):
+    """dist/tetris.js 是 tsc 门禁生成的，没有逐行来源——audit 要认它，但不能放过别的野文件。"""
+    import pytest
+
+    from nlz.audit import audit
+    from nlz.errors import NlzError
+    from nlz.mapfile import explain
+
+    root = _locked(tmp_path, templates_root)
+    target = build(_spec(), "out", root, templates_root=templates_root)
+
+    result = audit(target)
+    assert result.ok, result.problems
+    assert result.coverage == 1.0
+    assert result.compiled == 1, "dist/tetris.js 应被记成编译器产物"
+
+    (target / "handwritten.txt").write_text("x = 1\n", encoding="utf-8")
+    dirty = audit(target)
+    assert not dirty.ok
+    assert any("handwritten.txt" in problem for problem in dirty.problems)
+
+    with pytest.raises(NlzError) as caught:
+        explain(target, str(target / "dist" / "tetris.js"), 1)
+    assert "编译产物" in str(caught.value)

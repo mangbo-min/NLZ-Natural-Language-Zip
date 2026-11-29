@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import fnmatch
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -52,6 +53,13 @@ def explain(out_dir: Path, target: str, line: int) -> Explanation:
     data = load_map(out)
     entry = data["files"].get(key)
     if entry is None:
+        patterns = [item for item in (data.get("build_outputs") or []) if isinstance(item, str)]
+        if any(fnmatch.fnmatch(key, pattern) for pattern in patterns):
+            raise NlzError(
+                "E_MAP",
+                f"{key} 是门禁生成的编译产物（{', '.join(patterns)}），没有逐行来源；"
+                "溯源只覆盖模板展开出来的文件",
+            )
         raise NlzError("E_MAP", f"map.json 里没有 {key}（产物里也没有这行来源）")
     lines = entry.get("lines") or []
     if line < 1 or line > len(lines):

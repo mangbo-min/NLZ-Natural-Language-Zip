@@ -61,6 +61,7 @@ class Expanded:
     context: dict
     slots: dict  # 实际生效的槽位值
     gates: list | None
+    build_outputs: tuple[str, ...] = ()  # 门禁会生成的编译产物（glob），不参与逐行溯源
 
 
 # --------------------------------------------------------------------------- #
@@ -292,12 +293,20 @@ def render_text(text: str, tpl_name: str, context: dict) -> RenderedFile:
 
 
 def _default_expr(field: Field) -> str | None:
+    """默认值 → 字面量。parse 已经按类型校验过，这里只负责转义，绝不原样拼代码。"""
     if field.default is None:
         return None
-    literal = DEFAULT_LITERALS.get(field.default.lower(), field.default)
-    if field.type == "str" and literal[:1] not in (QUOTE, "'", BACKSLASH):
-        literal = f'"{literal}"'
-    return literal
+    return _py_literal(field.default)
+
+
+def _str_literal(value: str) -> str:
+    """嵌进生成代码双引号字面量的文本：只转义反斜杠（模板决定用不用双引号）。
+
+    规则消息是自由文本，用户完全可能写 `C:\\temp` 或单独的 `\\`。原样拼进去会让
+    `raise HTTPException(400, "...")` 变成语法错——这是「说明书合法、产物编译不过」，
+    属于必须在展开层转义、而不是拿去问门禁的错。
+    """
+    return value.replace("\\", "\\\\").replace('"', '\\"')
 
 
 def _py_literal(value: object) -> str:
@@ -356,7 +365,7 @@ def _rule_items(spec: Spec, entity: Entity) -> list[dict]:
             {
                 "field": rule.field,
                 "status": rule.status,
-                "message": rule.message,
+                "message": _str_literal(rule.message),
                 "expr": 'not str(payload.get("%s") or "").strip()' % rule.field,
                 "_nlz": rule.line,
             }
@@ -447,6 +456,18 @@ def _entity_items(
                 "_nlz": entity.line,
             }
         )
+    tables: dict[str, str] = {}
+    for item in items:
+        owner = tables.get(item["table"])
+        if owner is not None:
+            # 路由 `/a/b` 和 `/a_b` 都会归一成表名 `a_b`：不拦就是两个实体静默共表，
+            # 产物能过门禁（各自单测互不干扰），跑起来才会 500。
+            raise NlzError(
+                "E_SLOT",
+                f"实体 {owner!r} 和 {item['ident']!r} 的路由归一成了同一张表 "
+                f"{item['table']!r}（换一个路由，别只用 / 和 _ 区分）",
+            )
+        tables[item["table"]] = item["ident"]
     return items
 
 
@@ -548,11 +569,12 @@ def context_for(
     if multi and "路由" in spec.slots:
         raise NlzError("E_SLOT", "多实体用 `路由 <实体> = /路径` 指定前缀，不要用 槽 路由")
     fragment_slots = {request.name for request in requests if request.type == "fragment"}
-    if multi and fragment_slots & set(spec.slots):
+    provided = set(spec.slots) | set(decisions or {})
+    if multi and fragment_slots & provided:
         raise NlzError(
             "E_SLOT",
-            "多实体暂不支持片段槽：说明书里不要用 "
-            + "、".join(sorted(fragment_slots & set(spec.slots)))
+            "多实体暂不支持片段槽：说明书/决策里不要给 "
+            + "、".join(sorted(fragment_slots & provided))
             + "（片段槽目前只服务单实体模板）",
         )
 
@@ -671,6 +693,8 @@ def read_meta(template_dir: Path) -> dict:
         raise NlzError("E_SLOT", f"meta.json 不是合法 JSON：{meta_path}（{error}）") from None
     if not isinstance(meta, dict):
         raise NlzError("E_SLOT", f"meta.json 顶层必须是对象：{meta_path}")
+    if "slots" in meta and not isinstance(meta["slots"], dict):
+        raise NlzError("E_SLOT", f"{meta_path} 的 slots 必须是对象")
     return meta
 
 
@@ -685,15 +709,24 @@ def resolve(stack: str, templates_root: Path) -> Path:
 
 
 def _safe_output(relative: str, meta_path: Path) -> str:
-    """产物路径必须是相对、不含 .. 的 posix 路径：模板不能写到包外。"""
+    """产物路径必须是相对、不含 .. 的 posix 路径：模板不能写到包外。
+
+    Windows 上 `Path(staging) / "C:/x.py"` 会直接跳到 C 盘根，所以盘符必须单独拦；
+    "." 这种会拼成目录、写盘时抛 PermissionError，也算非法。
+    """
     if not relative or relative.startswith("/") or "\\" in relative:
         raise NlzError("E_SLOT", f"{meta_path} 里的输出路径不合法：{relative!r}")
-    if any(part in ("..", "") for part in relative.split("/")):
+    if ":" in relative:
+        raise NlzError("E_SLOT", f"{meta_path} 里的输出路径不能带盘符：{relative!r}")
+    parts = relative.split("/")
+    if any(part in ("..", "", ".") for part in parts):
         raise NlzError("E_SLOT", f"{meta_path} 里的输出路径不合法：{relative!r}")
     return relative
 
 
-def _manifest(spec: Spec, context: dict, outputs: list[str]) -> RenderedFile:
+def _manifest(
+    spec: Spec, context: dict, outputs: list[str], build_outputs: tuple[str, ...] = ()
+) -> RenderedFile:
     macro = context.get("macro") or {}
     data = {
         "package": spec.package,
@@ -704,6 +737,7 @@ def _manifest(spec: Spec, context: dict, outputs: list[str]) -> RenderedFile:
         "files": sorted(outputs) + ["manifest.json"],
         "generator": "nlz",
         "template_lock": context["scalars"].get("模板锁", ""),
+        "build_outputs": sorted(build_outputs),
     }
     text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
     prov = tuple(
@@ -740,13 +774,61 @@ def expand(
             text, str(source_name), context
         )
 
+    # 只记模板声明的槽位：`表名`/`消息_不存在` 这类派生标量不是槽位决策。
+    declared_slots = meta.get("slots") or {}
     slots = {
         name: str(context["scalars"][name])
-        for name, meta_item in context["scalar_meta"].items()
-        if meta_item.get("slot") and name in context["scalars"]
+        for name in declared_slots
+        if name in context["scalars"]
     }
-    files["manifest.json"] = _manifest(spec, context, list(files))
-    return Expanded(files=files, context=context, slots=slots, gates=meta.get("gates"))
+    build_outputs = _build_outputs(meta, template_dir / "meta.json")
+    _check_ignored(spec, meta, template_dir / "meta.json")
+    files["manifest.json"] = _manifest(spec, context, list(files), build_outputs)
+    return Expanded(
+        files=files,
+        context=context,
+        slots=slots,
+        gates=meta.get("gates"),
+        build_outputs=build_outputs,
+    )
+
+
+def _check_ignored(spec: Spec, meta: dict, meta_path: Path) -> None:
+    """模板可以声明 ignores：它不消费的语句。写了就必须报错，不能静默丢。"""
+    ignored = meta.get("ignores") or []
+    if not isinstance(ignored, list) or any(not isinstance(item, str) for item in ignored):
+        raise NlzError("E_SLOT", f"{meta_path} 的 ignores 必须是字符串数组")
+    present = []
+    if spec.entities:
+        present.append("实体")
+    if spec.rules:
+        present.append("规则")
+    if spec.tests:
+        present.append("测试")
+    clash = [name for name in present if name in ignored]
+    if clash:
+        raise NlzError(
+            "E_SLOT",
+            f"栈 {spec.stack!r} 的模板不消费 {'/'.join(clash)} 语句（模板声明了 ignores），"
+            "换了这些语句只会被静默丢掉",
+        )
+
+
+def _build_outputs(meta: dict, meta_path: Path) -> tuple[str, ...]:
+    """meta.json 的 build_outputs：门禁（如 tsc --outDir dist）会生成的文件 glob。
+
+    这些文件是编译产物，没有逐行来源，audit 不能把它们当「来源不明」；
+    形状上只接受相对 posix 路径/glob，不许 `..`、不许绝对路径。
+    """
+    raw = meta.get("build_outputs") or []
+    if not isinstance(raw, list) or any(not isinstance(item, str) for item in raw):
+        raise NlzError("E_SLOT", f"{meta_path} 的 build_outputs 必须是字符串数组")
+    cleaned = []
+    for item in raw:
+        if not item or item.startswith("/") or "\\" in item or ".." in item.split("/"):
+            raise NlzError("E_SLOT", f"{meta_path} 的 build_outputs 项不合法：{item!r}")
+        cleaned.append(item)
+    return tuple(cleaned)
 
 
 def build_map(spec: Spec, expanded: Expanded, template_name: str) -> dict:
@@ -768,7 +850,11 @@ def build_map(spec: Spec, expanded: Expanded, template_name: str) -> dict:
             )
             if prov.nlz is not None:
                 used_lines[prov.nlz] = spec.lines.get(prov.nlz, "")
-        files[relative] = {"lines": entries}
+        files[relative] = {
+            "lines": entries,
+            # 行数相同的内容篡改（改状态码、CRLF、BOM）只有整文件哈希能抓。
+            "sha256": hashlib.sha256(rendered.text.encode("utf-8")).hexdigest(),
+        }
     return {
         "version": 1,
         "package": spec.package,
@@ -776,6 +862,7 @@ def build_map(spec: Spec, expanded: Expanded, template_name: str) -> dict:
         "source": spec.source,
         "template": template_name,
         "slots": expanded.slots,
+        "build_outputs": list(expanded.build_outputs),
         "files": files,
         "nlz_lines": {str(number): used_lines[number] for number in sorted(used_lines)},
     }

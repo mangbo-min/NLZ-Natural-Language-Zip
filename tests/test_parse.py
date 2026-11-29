@@ -19,7 +19,7 @@ def test_good_spec_fields():
     assert spec.stack == "py/fastapi/sqlite" and spec.stack_line == 2
     assert spec.entities[0].name == "任务"
     assert [field.name for field in spec.entities[0].fields] == ["id", "title", "done"]
-    assert spec.entities[0].fields[2].default == "false"
+    assert spec.entities[0].fields[2].default is False
     assert spec.rules[0].status == 400
     assert spec.tests[0].body == {"title": ""}
 
@@ -89,3 +89,66 @@ def test_delegated_slot_is_none():
     spec = parse("包 t\n栈 py/fastapi/sqlite\n实体 a: x:str\n槽 路由 = ?\n", "s.nlz")
     assert spec.slots == {"路由": None}
     assert spec.slot_lines == {"路由": 4}
+
+
+def test_entity_with_only_id_is_rejected_at_its_line():
+    text = "包 t\n栈 py/fastapi/sqlite\n实体 a: id:int\n"
+    with pytest.raises(ParseError) as caught:
+        parse(text, "only-id.nlz")
+    assert caught.value.line == 3
+    assert "id 以外" in caught.value.message
+
+
+def test_2xx_post_must_carry_required_fields():
+    # email 没有默认值，请求体不写就是 422——2xx 用例永远过不了，必须在说明书这层拒。
+    text = (
+        "包 t\n栈 py/fastapi/sqlite\n实体 用户: name:str, email:str\n"
+        '测试 POST /users 带 name="a" 期望 201\n'
+    )
+    with pytest.raises(ParseError) as caught:
+        parse(text, "missing-required.nlz")
+    assert caught.value.line == 4
+    assert "缺必填字段 email" in caught.value.message
+
+
+def test_4xx_post_may_omit_required_fields():
+    # 4xx 用例本来就可能是「故意缺字段测 422」，不能拦。
+    text = (
+        "包 t\n栈 py/fastapi/sqlite\n实体 用户: name:str, email:str\n"
+        '测试 POST /users 带 name="a" 期望 422\n'
+    )
+    spec = parse(text, "ok.nlz")
+    assert spec.tests[0].status == 422
+
+
+def test_patch_2xx_also_needs_required_fields():
+    text = (
+        "包 t\n栈 py/fastapi/sqlite\n实体 用户: name:str, email:str\n"
+        '测试 PATCH /users/1 带 name="a" 期望 200\n'
+    )
+    with pytest.raises(ParseError) as caught:
+        parse(text, "patch.nlz")
+    assert "缺必填字段 email" in caught.value.message
+
+
+def test_utf8_bom_is_not_a_statement():
+    text = "\ufeff" + GOOD
+    spec = parse(text, "bom.nlz")
+    assert spec.package == "todo"
+    assert spec.lines[1].startswith("包 todo")
+
+
+def test_route_with_quote_is_rejected_at_its_line():
+    text = '包 t\n栈 py/fastapi/sqlite\n实体 a: x:str\n路由 a = /x"\n测试 GET /x 期望 200\n'
+    with pytest.raises(ParseError) as caught:
+        parse(text, "quote.nlz")
+    assert caught.value.line == 4
+    assert "不能含双引号" in caught.value.message
+
+
+def test_test_path_with_backslash_is_rejected_at_its_line():
+    text = '包 t\n栈 py/fastapi/sqlite\n实体 a: x:str\n路由 a = /x\n测试 GET /x\\y 期望 200\n'
+    with pytest.raises(ParseError) as caught:
+        parse(text, "backslash.nlz")
+    assert caught.value.line == 5
+    assert "不能含双引号、反斜杠" in caught.value.message

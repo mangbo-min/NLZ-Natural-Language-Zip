@@ -620,15 +620,28 @@ def _render(question: dict) -> dict:
     return files
 
 
-_CHECK_DEF = re.compile(r"^def _check\(payload: dict\) -> None:\s*$")
+_CHECK_DEF = re.compile(r"^def _check_[A-Za-z0-9_]+\(payload: dict\) -> None:\s*$")
 
 
-def inject_fragment(main_text: str, fragment: str) -> str:
+def _check_host(files: dict[str, str]) -> tuple[str, str] | None:
+    """片段宿主不再固定是 main.py：多模块拆分后 `_check_<实体>` 长在 routes.py 里。
+    这里按内容找宿主，找不到/找到多个都当成失败（契约破了要响）。"""
+    hosts = [
+        (relative, text)
+        for relative, text in files.items()
+        if any(_CHECK_DEF.match(line) for line in text.split("\n"))
+    ]
+    if len(hosts) > 1:
+        raise RuntimeError(f"渲染结果里有 {len(hosts)} 个片段宿主：{[rel for rel, _ in hosts]}")
+    return hosts[0] if hosts else None
+
+
+def inject_fragment(text: str, fragment: str) -> str:
     """把 `_check` 的函数体整段换成片段（契约：片段就是函数体）。"""
-    lines = main_text.split("\n")
+    lines = text.split("\n")
     starts = [index for index, line in enumerate(lines) if _CHECK_DEF.match(line)]
     if len(starts) != 1:
-        raise RuntimeError(f"生成的 main.py 里 _check 定义数量={len(starts)}，期望 1")
+        raise RuntimeError(f"片段宿主里 _check 定义数量={len(starts)}，期望 1")
     start = starts[0] + 1
     end = start
     while end < len(lines):
@@ -643,16 +656,18 @@ def inject_fragment(main_text: str, fragment: str) -> str:
 
 
 def render_status(question: dict) -> dict:
-    """自检：模板能被渲染、能注入、三道门禁存在。"""
+    """自检：模板能被渲染、能找到片段宿主、能注入、三道门禁存在。"""
     files = _render(question)
-    main_text = files.get("src/main.py")
-    if not main_text:
+    if not files.get("src/main.py"):
         raise RuntimeError(f"{question['id']}: 渲染结果里没有 src/main.py")
-    inject_fragment(main_text, 'raise HTTPException(400, "自检")')
+    host = _check_host(files)
+    if host is None:
+        raise RuntimeError(f"{question['id']}: 渲染结果里找不到 _check_<实体> 片段宿主")
+    inject_fragment(host[1], 'raise HTTPException(400, "自检")')
     gates = _GATE_CACHE.get(question["id"]) or []
     if len(gates) != 3:
         raise RuntimeError(f"{question['id']}: 门禁数量={len(gates)}，期望 3（compile/test/lint）")
-    return {"files": sorted(files), "gates": [gate.get("name") for gate in gates]}
+    return {"files": sorted(files), "host": host[0], "gates": [gate.get("name") for gate in gates]}
 
 
 # --------------------------------------------------------------------------- #
@@ -761,15 +776,14 @@ def execution_filter(question: dict, fragment: str, timeout: int = 120) -> dict:
 
     files = dict(_render(question))
     gates = _GATE_CACHE.get(question["id"]) or []
+    host = _check_host(files)
+    if host is None:
+        raise RuntimeError(f"{question['id']}: 渲染结果里找不到 _check_<实体> 片段宿主")
+    relative, host_text = host
+    files[relative] = inject_fragment(host_text, fragment)
     staging = Path(tempfile.mkdtemp(prefix="nlz-frag-exec-"))
     try:
         _write_product(files, staging)
-        main_path = staging / "src" / "main.py"
-        main_path.write_text(
-            inject_fragment(main_path.read_text(encoding="utf-8"), fragment),
-            encoding="utf-8",
-            newline="\n",
-        )
         result = gate(staging, gates=gates, timeout=timeout)
         return {
             "ok": result.ok,

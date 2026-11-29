@@ -69,8 +69,12 @@ def verify(template_dir: Path, root: Path, lock: dict) -> None:
     template_dir = Path(template_dir).resolve()
     locked: dict = lock["templates"]
     problems: list[str] = []
+    seen: set[str] = set()
+    prefix = template_dir.relative_to(root).as_posix()
+    prefix = "" if prefix == "." else prefix.rstrip("/") + "/"
     for path in _template_files(template_dir):
         rel = path.relative_to(root).as_posix()
+        seen.add(rel)
         want = locked.get(rel)
         if want is None:
             problems.append(f"{rel} 不在锁文件里（模板新增了文件，重新 nlz lock）")
@@ -79,6 +83,11 @@ def verify(template_dir: Path, root: Path, lock: dict) -> None:
             problems.append(
                 f"{rel} 内容变了（锁 {want[:19]}… 现在 {now[:19]}…）"
             )
+    for rel in sorted(locked):
+        if prefix and not rel.startswith(prefix):
+            continue  # 别的栈目录：本栈构建不检查，锁整体一致性由 lock 命令保证
+        if rel not in seen:
+            problems.append(f"{rel} 在锁里但磁盘上没了（模板被删，重新 nlz lock）")
     if problems:
         raise NlzError(
             "E_LOCK",

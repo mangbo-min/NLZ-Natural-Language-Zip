@@ -141,6 +141,12 @@ def load_decisions(path: str | Path) -> dict:
         data = json.loads(source.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise NlzError("E_SLOT", f"读不到决策文件：{source}") from None
+    except UnicodeDecodeError:
+        raise NlzError("E_SLOT", f"决策文件不是 UTF-8 文本：{source}") from None
+    except IsADirectoryError:
+        raise NlzError("E_SLOT", f"决策路径是目录，不是文件：{source}") from None
+    except PermissionError:
+        raise NlzError("E_SLOT", f"没有权限读决策文件：{source}") from None
     except json.JSONDecodeError as error:
         raise NlzError("E_SLOT", f"决策文件不是合法 JSON：{source}（{error}）") from None
     if not isinstance(data, dict):

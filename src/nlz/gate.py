@@ -62,9 +62,11 @@ def _tail(text: str, limit: int = 40) -> str:
 def gate(directory: Path, gates=None, timeout: int = 300) -> GateResult:
     """在 directory 里按顺序跑每条门禁命令；全部返回 0 才算通过。"""
     directory = Path(directory)
-    specs = list(gates) if gates else list(DEFAULT_GATES)
+    # None = 模板没声明门禁 → 用默认 compileall；显式 [] = 零门禁（模板自己的选择）。
+    specs = list(DEFAULT_GATES) if gates is None else list(gates)
     env = dict(os.environ)
-    env["PYTHONPATH"] = str(directory)
+    base = env.get("PYTHONPATH")
+    env["PYTHONPATH"] = str(directory) + (os.pathsep + base if base else "")
     env["PYTHONDONTWRITEBYTECODE"] = env.get("PYTHONDONTWRITEBYTECODE", "")
     for spec in specs:
         name = str(spec.get("name") or "gate")
@@ -85,6 +87,8 @@ def gate(directory: Path, gates=None, timeout: int = 300) -> GateResult:
             )
         except FileNotFoundError:
             return GateResult(False, name, f"{name} 层没跑起来：找不到命令 {argv[0]}", "")
+        except OSError as error:
+            return GateResult(False, name, f"{name} 层没跑起来：{error}", "")
         except subprocess.TimeoutExpired:
             return GateResult(False, name, f"{name} 层超时（{timeout}s）", "")
         if completed.returncode != 0:

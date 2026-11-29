@@ -87,7 +87,7 @@ python -m nlz audit --out out --json   # 给 CI 用
 
 它不重新展开，只核对三件事：每个文件的行数与 `map.json` 一致（手改产物会被抓）、
 每条说明书行号都能在 `map.json` 里找到原文、产物里没有 `map.json` 不认识的「来源不明」文件。
-实测 `examples/todo.nlz` 的产物 **224 行 100% 可追溯**：每行都指回某个语句
+实测 `examples/todo.nlz` 的产物 **263 行 100% 可追溯**：每行都指回某个语句
 （栈 / 实体 / 规则 / 测试 / 槽），外加模板文件:行。
 
 ## 三条硬保证
@@ -105,7 +105,7 @@ python -m nlz audit --out out --json   # 给 CI 用
 src/nlz/            parse 八条语句 · expand 槽位/占位符/片段/多实体/宏 · write 唯一写入口 · gate 门禁
                     lock 模板锁 · slots 决策协议 · tasks 输入编译器 · mapfile explain · __main__ CLI
 templates/
-  py-fastapi/       meta.json + 5 个 .tpl（FastAPI + sqlite + pytest，门禁 compile/pytest/ruff）
+  py-fastapi/       meta.json + 7 个 .tpl（FastAPI + sqlite + pytest，门禁 compile/pytest/ruff）
   ts-canvas/        meta.json + 模板（ts/canvas，门禁 tsc type/build + node --test）
 examples/
   todo.nlz          最小可 build 样例（一个 ? 槽 + decisions.json）
@@ -116,10 +116,11 @@ examples/
 docs/GRAMMAR.md     八条语句完整参考（与 parse.py 行为逐条对齐）
 docs/FRAGMENT-TUNING.md  片段数据流水线 + nlz-frag:v1 特调与基线对比
 docs/COMPRESSION.md      压缩/解压实测：19–22×、边际成本、模型触达面
+docs/ACCURACY.md         准确性基准：确定性 7/7、溯源 100%、拒错 16/16、片段 2/12→9/12、120 实体 10.6s
 docs/MODEL-FILLER.md  小模型只回选项字母的 filler 用法
 tests/              仓库测试（parse/build/lock/slots/map/examples/ts 栈）
-dsh-plugin/         DSH 工具壳：nlz_check / nlz_build（宿主插件，见 docs/DSH-PLUGIN.md）
-scripts/            accept*.sh、measure.py（压缩度量）、fill_with_model.py、fill_fragment.py
+dsh-plugin/         DSH 工具壳：nlz_check / nlz_build / nlz_tasks / nlz_explain（见 docs/DSH-PLUGIN.md）
+scripts/            accept*.sh、accuracy.py（准确性基准）、scale.py（体量曲线）、measure.py、fill_with_model.py、fill_fragment.py
 templates.lock      模板哈希锁
 ```
 
@@ -127,7 +128,7 @@ templates.lock      模板哈希锁
 
 | 任务 | 模型 | 结果 | 依据 |
 | --- | --- | --- | --- |
-| 槽位选择（回字母） | `qwen3.5-wsp:0.8b` | 意图→选项 12/12（0007 数据） | [scripts/fill_with_model.py](scripts/fill_with_model.py) |
+| 槽位选择（回字母） | `qwen3.5-wsp:0.8b` | 意图→选项 12/12（0007 的旧数据；0008 只测了 3 例，见 ACCURACY §6） | [docs/ACCURACY.md](docs/ACCURACY.md) |
 | 片段生成（写函数体） | `qwen3.5-wsp:0.8b` 基线 | held-out 12 题：**2/12** | [docs/FRAGMENT-TUNING.md](docs/FRAGMENT-TUNING.md) |
 | 片段生成（写函数体） | `nlz-frag:v1`（Modelfile 特调） | held-out 12 题：**9/12（75%）** | 同上 |
 

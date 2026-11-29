@@ -95,3 +95,18 @@ def test_unknown_slot_name_in_spec(templates_root):
 def test_read_meta_missing(templates_root, tmp_path):
     with pytest.raises(NlzError):
         read_meta(tmp_path)
+
+
+def test_rule_message_backslash_is_escaped_for_code(templates_root):
+    # 规则消息是自由文本：单独的 `\` 原样拼进去会让 `raise HTTPException(400, "\")`
+    # 变成语法错。合法说明书不该因为消息里有个反斜杠就编译不过。
+    spec = parse(
+        '包 t\n栈 py/fastapi/sqlite\n实体 任务: title:str\n路由 任务 = /todos\n'
+        '规则 任务.title为空 -> 400 "C:\\temp\\"\n'
+        '测试 POST /todos 带 title="a" 期望 201\n测试 POST /todos 带 title="" 期望 400\n',
+        "bs.nlz",
+    )
+    expanded = expand(spec, templates_root / "py-fastapi")
+    routes = expanded.files["src/routes.py"].text
+    assert '"C:\\\\temp\\\\"' in routes
+    compile(routes, "routes.py", "exec")  # 生成代码必须能编译

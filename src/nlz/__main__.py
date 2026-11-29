@@ -26,12 +26,27 @@ from .write import build
 DEFAULT_TEMPLATES = Path(__file__).resolve().parents[2] / "templates"
 
 
+def _non_negative(text: str) -> int:
+    value = int(text)
+    if value < 0:
+        raise argparse.ArgumentTypeError("不能是负数")
+    return value
+
+
 def _read_spec(path: str):
     source = Path(path)
-    try:
-        text = source.read_text(encoding="utf-8")
+    try:  # noqa: SIM105 - 逐个异常翻译成带 code 的 E_READ
+        # utf-8-sig：Windows 上不少编辑器（记事本旧版、Excel 导出、部分 IDE 模板）
+        # 会带 BOM。BOM 不是说明书内容，别让它变成「未知语句 '\ufeff包'」。
+        text = source.read_text(encoding="utf-8-sig")
     except FileNotFoundError:
         raise NlzError("E_READ", f"读不到说明书：{source}") from None
+    except UnicodeDecodeError:
+        raise NlzError("E_READ", f"说明书不是 UTF-8 文本：{source}（存成 UTF-8 再试）") from None
+    except IsADirectoryError:
+        raise NlzError("E_READ", f"说明书路径是目录，不是文件：{source}") from None
+    except PermissionError:
+        raise NlzError("E_READ", f"没有权限读说明书：{source}") from None
     return parse(text, str(source))
 
 
@@ -109,6 +124,7 @@ def cmd_fill(args) -> int:
 
     chosen, attempts = route(spec, meta, decisions, sources)
     target = Path(args.out)
+    target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(
         json.dumps(chosen, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
@@ -135,6 +151,7 @@ def cmd_lock(args) -> int:
     if not root.is_dir():
         raise NlzError("E_LOCK", f"模板根目录不存在：{root}")
     target = Path(args.out) if args.out else Path.cwd() / LOCK_NAME
+    target.parent.mkdir(parents=True, exist_ok=True)
     data = write_lock_file(root, target)
     print(f"ok: 已写入 {target}（{len(data['templates'])} 个模板文件）")
     return 0
@@ -169,6 +186,7 @@ def cmd_audit(args) -> int:
                     "lines": result.lines,
                     "mapped": result.mapped,
                     "fixed": result.fixed,
+                    "compiled": result.compiled,
                     "coverage": round(result.coverage, 4),
                     "problems": result.problems,
                 },
@@ -237,7 +255,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     audit_cmd = sub.add_parser("audit", help="事实校验：map.json 与产物是否对得上")
     audit_cmd.add_argument("--out", default=".", help="产物目录，默认当前目录")
-    audit_cmd.add_argument("--sample", type=int, default=0, help="额外确定性抽检的行数")
+    audit_cmd.add_argument("--sample", type=_non_negative, default=0, help="额外确定性抽检的行数")
     audit_cmd.add_argument("--json", action="store_true")
     audit_cmd.set_defaults(func=cmd_audit)
 

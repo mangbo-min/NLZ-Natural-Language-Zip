@@ -35,22 +35,33 @@ def _numeric(value) -> bool:
 
 
 def _default_value(field: Field):
-    """实体默认值 → Python 值；没默认值返回 _MISSING。"""
+    """实体默认值 → Python 值；没默认值返回 _MISSING。
+
+    parse 已经把默认值按类型解析成 bool/int/float/str，这里只做形状兜底
+    （手工构造 Spec 的测试可能塞原始字符串）。
+    """
     if field.default is None:
         return _MISSING
+    value = field.default
     if field.type == "bool":
-        return field.default.strip().lower() == "true"
+        if isinstance(value, bool):
+            return value
+        return str(value).strip().lower() == "true"
     if field.type == "int":
+        if isinstance(value, int) and not isinstance(value, bool):
+            return value
         try:
-            return int(field.default)
+            return int(str(value))
         except ValueError:
             return _MISSING
     if field.type == "float":
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return value
         try:
-            return float(field.default)
+            return float(str(value))
         except ValueError:
             return _MISSING
-    return field.default
+    return value
 
 
 def _value(case, field: Field, defaults: dict):

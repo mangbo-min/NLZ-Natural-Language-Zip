@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import keyword
+import math
 import re
 from dataclasses import dataclass
 
@@ -54,7 +55,7 @@ def _is_identifier(name: str) -> bool:
 class Field:
     name: str
     type: str
-    default: str | None
+    default: object | None
     line: int
 
 
@@ -173,6 +174,58 @@ def _literal(value: str):
     return value
 
 
+# pydantic v2 会把这些名字当模型方法/配置，字段叫这些名字要么直接报错、要么静默失效。
+_PYDANTIC_RESERVED = frozenset(
+    {
+        "model_config",
+        "model_fields",
+        "model_dump",
+        "model_dump_json",
+        "model_json_schema",
+        "model_validate",
+        "model_validate_json",
+        "model_copy",
+        "model_post_init",
+        "model_rebuild",
+        "model_extra",
+        "model_fields_set",
+        "model_computed_fields",
+    }
+)
+
+
+def _default_literal(raw: str, field_type: str, line: int, source: str):
+    """字段默认值 → 带类型的 Python 值。文字就是数据，绝不允许它变成代码。"""
+    text = raw.strip()
+    if not text:
+        raise ParseError(line, "字段默认值是空的：不想要默认值就别写 =", source)
+    quoted = len(text) >= 2 and text[0] == text[-1] == QUOTE
+    inner = text[1:-1] if quoted else text
+    if field_type == "str":
+        return inner
+    if quoted:
+        raise ParseError(line, f"{field_type} 字段的默认值不要加引号：{text!r}", source)
+    lowered = text.lower()
+    if field_type == "bool":
+        if lowered in ("true", "false"):
+            return lowered == "true"
+        raise ParseError(line, f"bool 字段的默认值只认 true/false，拿到 {text!r}", source)
+    if field_type == "int":
+        try:
+            return int(text)
+        except ValueError:
+            raise ParseError(line, f"int 字段的默认值必须是整数，拿到 {text!r}", source) from None
+    if field_type == "float":
+        try:
+            value = float(text)
+        except ValueError:
+            raise ParseError(line, f"float 字段的默认值必须是数字，拿到 {text!r}", source) from None
+        if not math.isfinite(value):
+            raise ParseError(line, f"float 默认值必须是有限数，拿到 {text!r}", source)
+        return value
+    raise ParseError(line, f"不认识的字段类型：{field_type!r}", source)
+
+
 def _parse_entity(rest: str, line: int, source: str) -> Entity:
     if ":" not in rest:
         raise ParseError(line, "实体 缺少冒号，应写成 实体 名字: 字段:类型[, ...]", source)
@@ -190,10 +243,23 @@ def _parse_entity(rest: str, line: int, source: str) -> Entity:
             raise ParseError(line, f"字段 {field_name!r} 缺少类型，应写成 名字:类型", source)
         if not _is_identifier(field_name):
             raise ParseError(line, f"字段名不合法：{field_name!r}", source)
+        if field_name.startswith("_"):
+            # pydantic 把 `_x` 当私有属性：build 全绿，但这一列永远存不进去。
+            raise ParseError(
+                line,
+                f"字段名不能以下划线开头：{field_name!r}（会被 pydantic 当私有属性，数据存不进去）",
+                source,
+            )
+        if field_name in _PYDANTIC_RESERVED:
+            raise ParseError(
+                line,
+                f"字段名 {field_name!r} 与 pydantic 的模型成员重名，换一个名字",
+                source,
+            )
         default = None
         if "=" in rest_type:
             rest_type, _, raw_default = rest_type.partition("=")
-            default = _unquote(raw_default)
+            default = raw_default
         field_type = rest_type.strip()
         if not FIELD_TYPE.match(field_type):
             raise ParseError(
@@ -201,11 +267,21 @@ def _parse_entity(rest: str, line: int, source: str) -> Entity:
                 f"字段 {field_name!r} 的类型只认 int/str/bool/float，拿到 {field_type!r}",
                 source,
             )
+        if default is not None:
+            default = _default_literal(default, field_type, line, source)
         if any(existing.name == field_name for existing in fields):
             raise ParseError(line, f"字段 {field_name!r} 重复", source)
         fields.append(Field(field_name, field_type, default, line))
     if not fields:
         raise ParseError(line, "实体至少要有一个字段", source)
+    if not any(field.name != "id" for field in fields):
+        # 只有 id 的实体：模板会把 id 当自增主键并排除出可写字段，剩下的入参模型是空类，
+        # 生成出来必然 IndentationError。在说明书这一层就拒掉，别让用户等一次门禁。
+        raise ParseError(
+            line,
+            "实体至少要有一个 id 以外的字段（id 由模板自动补成自增主键，不算业务字段）",
+            source,
+        )
     return Entity(name, tuple(fields), line)
 
 
@@ -218,6 +294,7 @@ def _parse_case(rest: str, line: int, source: str) -> Case:
             '（"带" 可省；多实体时必须带实体名）',
             source,
         )
+    _check_code_safe(match.group("path"), "测试路径", line, source)
     body: dict = {}
     raw_body = match.group("body")
     if raw_body:
@@ -327,6 +404,20 @@ def _check_against_entity(spec: Spec) -> None:
                     f"测试里 {key}={value!r} 与字段类型 {field.type} 不符",
                     spec.source,
                 )
+        # 期望 2xx 的有体请求：必填字段必须都在请求体里，否则 pydantic 先 422，
+        # 用例永远不可能过——在说明书写错的那一行就报出来，不要拖到门禁。
+        if case.status < 300 and case.method in ("POST", "PATCH", "PUT"):
+            required = [
+                field.name for field in entity.fields if field.name != "id" and field.default is None
+            ]
+            missing = [name for name in required if name not in case.body]
+            if missing:
+                raise ParseError(
+                    case.line,
+                    f"测试期望 {case.status}，但请求体缺必填字段 {', '.join(missing)}"
+                    f"（这些字段没有默认值，不写会被 pydantic 拒成 422，用例不可能过）",
+                    spec.source,
+                )
 
 
 def _reconcile(spec: Spec) -> None:
@@ -346,6 +437,21 @@ def _reconcile(spec: Spec) -> None:
                 f'补一条：测试 {entity.name} POST <路径> 带 {rule.field}="" 期望 {rule.status}',
                 spec.source,
             )
+
+
+def _check_code_safe(value: str, what: str, line: int, source: str) -> None:
+    """路由/测试路径会被原样拼进生成代码的字符串字面量：引号、反斜杠、控制字符直接拒。
+
+    词法上不提供转义，所以「路径里想要一个引号」这种需求本来也表达不出来；
+    与其让它到 compile 门禁才炸，不如在写错的那一行说清楚。
+    """
+    bad = [ch for ch in value if ch in '"\\' or ord(ch) < 32 or ord(ch) == 127]
+    if bad:
+        raise ParseError(
+            line,
+            f"{what}不能含双引号、反斜杠或控制字符（会被拼进生成代码）：{value!r}",
+            source,
+        )
 
 
 def _check_routes(spec: Spec) -> None:
@@ -373,22 +479,28 @@ def _check_routes(spec: Spec) -> None:
                 f"路由 指向的实体 {name!r} 不存在（实体有：{', '.join(known)}）",
                 spec.source,
             )
-        if path in ("/", "") or not path.startswith("/"):
+        if path in ("/", "") or not path.startswith("/") or path.endswith("/"):
             raise ParseError(
-                spec.route_lines.get(name, 1), f"路由 {name!r} 的路径不合法：{path!r}", spec.source
+                spec.route_lines.get(name, 1),
+                f"路由 {name!r} 的路径不合法：{path!r}（要以 / 开头、且不以 / 结尾）",
+                spec.source,
             )
+        _check_code_safe(path, "路由路径", spec.route_lines.get(name, 1), spec.source)
     if len(spec.entities) > 1:
-        missing = [entity.name for entity in spec.entities if entity.name not in spec.routes]
+        missing = [entity for entity in spec.entities if entity.name not in spec.routes]
         if missing:
             raise ParseError(
-                spec.entities[0].line,
-                f"这些实体没有写路由：{', '.join(missing)}（多实体必须每个都写）",
+                missing[0].line,
+                f"这些实体没有写路由：{', '.join(entity.name for entity in missing)}（多实体必须每个都写）",
                 spec.source,
             )
 
 
 def parse(text: str, source: str = "<text>") -> Spec:
     """说明书文本 → Spec。任何语法/语义问题都报 行号，不静默忽略。"""
+    # 有些编辑器会把 BOM 写进文件；它不是语句的一部分，行号也不能因此平移。
+    if text.startswith("\ufeff"):
+        text = text[1:]
     package: str | None = None
     package_line = 0
     stack: str | None = None
@@ -459,8 +571,9 @@ def parse(text: str, source: str = "<text>") -> Spec:
             name = name.strip()
             if not separated or not name:
                 raise ParseError(number, "槽 写法：槽 名字 = 值，或 槽 名字 = ?", source)
-            if not SLOT_NAME.match(name):
-                raise ParseError(number, f"槽位名不合法：{name!r}", source)
+            if not SLOT_NAME.match(name) or '"' in name or "'" in name:
+                # `槽 "a=b" = 1` 会在第一个 = 处切分，切出名字 `"a`；带引号的名字一律拒。
+                raise ParseError(number, f"槽位名不合法：{name!r}（不能含空格、=、引号）", source)
             if name in slots:
                 raise ParseError(number, f"槽位 {name!r} 重复", source)
             raw_value = value.strip()

@@ -82,7 +82,14 @@ def build(
             )
 
         _drop_caches(staging)
-        staging.rename(target)
+        # `-o a/b` 这种父目录还不存在的写法：建出来，失败再统一转成 E_WRITE。
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            staging.rename(target)
+        except FileExistsError:
+            raise NlzError("E_WRITE", f"输出目录已存在（并发构建？）：{target}") from None
+        except OSError as error:
+            raise NlzError("E_WRITE", f"搬运产物失败：{target}（{error}）") from None
         return target
     finally:
         if staging.exists():

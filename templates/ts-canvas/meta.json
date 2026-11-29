@@ -1,5 +1,7 @@
 {
   "stack": "ts/canvas",
+  "build_outputs": ["dist/tetris.js"],
+  "ignores": ["实体", "规则", "测试"],
   "slots": {
     "board.w": {
       "question": "棋盘宽度（列）用多少？",

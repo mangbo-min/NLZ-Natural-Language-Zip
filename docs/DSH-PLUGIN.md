@@ -11,7 +11,7 @@
 dsh-plugin/
   package.json        ESM；main→host.js；dsh.bundle.patch→cordis.patch.yml
   cordis.patch.yml    insert: [{id: dsh-plugin-nlz, name: dsh-plugin-nlz}]
-  host.js             name / inject: ['tools'] / apply(ctx)；注册两个工具
+  host.js             name / inject: ['tools'] / apply(ctx)；注册四个工具（check/build/tasks/explain）
 ```
 
 三条纪律（照着 `dsh-taskboard` 的事故记录来的）：
@@ -81,7 +81,7 @@ nlz_build {…, out: ".tmp/plugin-out"}   # 目录已存在（负例）
 | 包内没有 `import … from '@deepseek-ai/dsh-tools'` | ✅ 只用 node: 内建模块 |
 | 独立冒烟（node 直接 import + 假 ctx） | ✅ 四个工具注册成功（check/build/tasks/explain），`check`/`tasks`/`explain` 真跑出 ok，参数校验拦下缺参 |
 | `install_bundle` | ✅ pnpm 装上 `dsh-plugin-nlz 0.1.0 <- link:…`，list_bundles 可见（installed） |
-| 激活 | ✅ `include:dsh-plugin-nlz` → `fiberPhase: active`（首版 2 个工具）；新增 tasks/explain 后需再重启一次生效 |
+| 激活 | ✅ `include:dsh-plugin-nlz` → `fiberPhase: active`（4 个工具：check/build/tasks/explain） |
 | base 层工具仍可用 | ✅ 会话内 `ops_bash` / `plugin_manager` 正常 |
 
 ## 卸载

@@ -186,9 +186,11 @@ def test_uninferable_returns_none():
 
 
 def test_too_many_fields_missing_returns_none():
+    # y / z 都有默认值，所以 x=1 的 201 用例是合法可过的；两个样本的字段集合不同，
+    # 推不出「字段数」这类条件，只能是 None。
     hint = _infer(
         _spec(
-            "a: x:int, y:str",
+            'a: x:int, y:str="d", z:str="e"',
             ["测试 POST /tasks 带 x=1 期望 201", '测试 POST /tasks 带 x=1, y="a" 期望 400'],
         )
     )
