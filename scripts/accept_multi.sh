@@ -31,7 +31,7 @@ diff -r --exclude=.pytest_cache --exclude=__pycache__ .tmp/multi-out .tmp/multi-
     || fail "两次展开不一致"
 
 # 真 HTTP：两个资源各两个状态码
-( cd .tmp/multi-out && exec env NLZ_DB="D:/mangbo/Documents/0008/.tmp/multi.db" "$PY" -m uvicorn src.main:app --port "$PORT" --log-level warning ) >.tmp/multi-uvicorn.log 2>&1 &
+( cd .tmp/multi-out && exec env NLZ_DB=accept.db "$PY" -m uvicorn src.main:app --port "$PORT" --log-level warning ) >.tmp/multi-uvicorn.log 2>&1 &
 server=$!
 sleep 3
 code() { curl -s -o /dev/null -w "%{http_code}" "$@"; }
@@ -42,6 +42,6 @@ base="http://127.0.0.1:$PORT"
 [ "$(code -X POST -H 'Content-Type: application/json' -d '{"note":""}' "$base/orders")" = "400" ] || fail "空备注应 400"
 kill "$server" 2>/dev/null
 wait "$server" 2>/dev/null
-rm -f .tmp/multi.db
+rm -f .tmp/multi-out/accept.db
 
 echo "accept ok"

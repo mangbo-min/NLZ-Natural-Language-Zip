@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "NLZ 工具",
+    "description": "在会话里直接调用 nlz_check / nlz_build / nlz_tasks / nlz_explain：解析说明书、展开并过门禁、输出结构化任务包、把生成行追回说明书行号。",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -28,6 +28,8 @@ dsh-plugin/
 |---|---|---|
 | `nlz_check` | `file`（必填）、`cwd`（可选） | 跑 `python -m nlz check <file>`，返回摘要 / 退出码 / stderr |
 | `nlz_build` | `file`（必填）、`out`（必填）、`decisions`（可选）、`cwd`（可选） | 跑 `python -m nlz build …`，门禁失败时返回分层摘要，产物目录不会出现 |
+| `nlz_tasks` | `file`（必填）、`decisions`（可选）、`cwd`（可选） | 跑 `python -m nlz tasks …`，返回任务包（schema/evidence/questions） |
+| `nlz_explain` | `target`（必填，`文件:行`）、`out`（可选）、`cwd`（可选） | 跑 `python -m nlz explain …`，返回模板行 + 说明书行 + 槽位 |
 
 `cwd` 默认是插件所在仓库（`host.js` 往上两级），也可以用环境变量 `NLZ_REPO` 覆盖；
 Python 解释器默认 `python`，可用 `NLZ_PYTHON` 覆盖。
@@ -35,9 +37,9 @@ Python 解释器默认 `python`，可用 `NLZ_PYTHON` 覆盖。
 ## 安装与生效
 
 ```bash
-# 已执行：plugin_manager install_bundle，target = link:D:/mangbo/Documents/0008/dsh-plugin
+# 已执行：plugin_manager install_bundle，target = link:<你的仓库>/dsh-plugin
 # 等价 CLI（本机 dsh 不在 PATH，未验证）：
-dsh plugin --profile desktop add link:D:/mangbo/Documents/0008/dsh-plugin
+dsh plugin --profile desktop add link:<你的仓库>/dsh-plugin
 ```
 
 装完返回 `application: failed` 并带诊断，本机踩了两层，记下来：
@@ -63,7 +65,7 @@ nlz_check {file: "examples/todo.nlz"}
   → ok: examples/todo.nlz  包=todo  栈=py/fastapi/sqlite  实体=1  规则=1  测试=6  槽=2（委托 1）
 
 nlz_build {file: "examples/todo.nlz", out: ".tmp/plugin-out", decisions: "examples/decisions.json"}
-  → ok: 已生成 D:\mangbo\Documents\0008\.tmp\plugin-out
+  → ok: 已生成 <仓库>\.tmp\plugin-out
 
 nlz_build {…, out: ".tmp/plugin-out"}   # 目录已存在（负例）
   → 失败（exit 1）E_WRITE: 输出目录已存在，先删掉或换一个：…
@@ -77,9 +79,9 @@ nlz_build {…, out: ".tmp/plugin-out"}   # 目录已存在（负例）
 |---|---|
 | `dependencies` 里没有 `@deepseek-ai/*` | ✅ package.json 没有 dependencies |
 | 包内没有 `import … from '@deepseek-ai/dsh-tools'` | ✅ 只用 node: 内建模块 |
-| 独立冒烟（node 直接 import + 假 ctx） | ✅ 两个工具注册成功，`check` 真跑出 ok，参数校验拦下缺参 |
+| 独立冒烟（node 直接 import + 假 ctx） | ✅ 四个工具注册成功（check/build/tasks/explain），`check`/`tasks`/`explain` 真跑出 ok，参数校验拦下缺参 |
 | `install_bundle` | ✅ pnpm 装上 `dsh-plugin-nlz 0.1.0 <- link:…`，list_bundles 可见（installed） |
-| 激活 | ✅ `include:dsh-plugin-nlz` → `fiberPhase: active` |
+| 激活 | ✅ `include:dsh-plugin-nlz` → `fiberPhase: active`（首版 2 个工具）；新增 tasks/explain 后需再重启一次生效 |
 | base 层工具仍可用 | ✅ 会话内 `ops_bash` / `plugin_manager` 正常 |
 
 ## 卸载

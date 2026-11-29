@@ -1,5 +1,6 @@
-# dsh-plugin-nlz：把 nlz_check / nlz_build 挂进 web profile 的 roster。
+# dsh-plugin-nlz：把 nlz_check / nlz_build / nlz_tasks / nlz_explain 挂进 web profile 的 roster。
 # 行名（name）必须等于包名；宿主半边由 package.json 的 main 提供。
 - insert:
     - id: dsh-plugin-nlz
       name: dsh-plugin-nlz
+      config: {}

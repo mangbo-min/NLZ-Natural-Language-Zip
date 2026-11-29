@@ -1,5 +1,7 @@
 """build：唯一写入口。门禁不过就什么都不留，这是唯一能兑现的硬保证。"""
 
+import hashlib
+import json
 import shutil
 
 import pytest
@@ -95,3 +97,16 @@ def test_second_stack_is_rejected_with_clear_message(templates_root, tmp_path):
     with pytest.raises(NlzError) as caught:
         build(spec, "out", tmp_path, templates_root=templates_root)
     assert "不认识的栈" in caught.value.message
+
+
+def test_products_carry_template_lock_watermark(todo_spec, templates_root, tmp_path):
+    write_lock(templates_root, tmp_path / "templates.lock")
+    target = build(
+        todo_spec, "out", tmp_path, templates_root=templates_root, decisions={"路由": "/todos"}
+    )
+    lock_id = hashlib.sha256((tmp_path / "templates.lock").read_bytes()).hexdigest()[:12]
+    for name in ("src/main.py", "src/models.py", "src/routes.py", "src/db.py", "tests/test_api.py"):
+        text = (target / name).read_text(encoding="utf-8")
+        assert f"模板锁 {lock_id}" in text, name
+    manifest = json.loads((target / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["template_lock"] == lock_id

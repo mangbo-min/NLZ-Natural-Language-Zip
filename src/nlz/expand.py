@@ -536,7 +536,9 @@ def _check_macro(spec: Spec, meta: dict) -> dict:
     }
 
 
-def context_for(spec: Spec, meta: dict, decisions: dict | None = None) -> dict:
+def context_for(
+    spec: Spec, meta: dict, decisions: dict | None = None, lock_id: str | None = None
+) -> dict:
     """说明书 + 模板 + 决策 → 渲染上下文（scalars / entities / 四个块的数据）。"""
     multi = len(spec.entities) > 1
     declared = meta.get("slots") or {}
@@ -609,6 +611,9 @@ def context_for(spec: Spec, meta: dict, decisions: dict | None = None) -> dict:
             for option in declared["路由"].get("options") or []
         ]
         default_route = options[0] if options else declared["路由"].get("default")
+
+    scalars["模板锁"] = lock_id or "unlocked"
+    scalar_meta["模板锁"] = {"nlz": spec.stack_line}
 
     language = str(chosen.get("错误语言") or (declared.get("错误语言") or {}).get("default") or "zh")
     entities = _entity_items(spec, chosen, declared, default_route, language)
@@ -698,6 +703,7 @@ def _manifest(spec: Spec, context: dict, outputs: list[str]) -> RenderedFile:
         "route": context["scalars"].get("路由", ""),
         "files": sorted(outputs) + ["manifest.json"],
         "generator": "nlz",
+        "template_lock": context["scalars"].get("模板锁", ""),
     }
     text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
     prov = tuple(
@@ -707,10 +713,15 @@ def _manifest(spec: Spec, context: dict, outputs: list[str]) -> RenderedFile:
     return RenderedFile(text, prov)
 
 
-def expand(spec: Spec, template_dir: Path, decisions: dict | None = None) -> Expanded:
+def expand(
+    spec: Spec,
+    template_dir: Path,
+    decisions: dict | None = None,
+    lock_id: str | None = None,
+) -> Expanded:
     template_dir = Path(template_dir)
     meta = read_meta(template_dir)
-    context = context_for(spec, meta, decisions)
+    context = context_for(spec, meta, decisions, lock_id=lock_id)
 
     files: dict = {}
     for output in meta.get("outputs") or []:

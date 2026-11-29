@@ -215,6 +215,56 @@ const tools = [
       };
     },
   },
+  {
+    name: "nlz_tasks",
+    description:
+      "输出 NLZ 的结构化任务包（输入编译器）：schema / evidence / questions / expected_format。参数：file（说明书路径）、decisions（可选，给了就先过 Schema 校验）、cwd（可选）。",
+    parameters: {
+      file: { type: "string", description: "说明书路径，例如 examples/todo.nlz", required: true },
+      decisions: { type: "string", description: "可选的决策 JSON 路径" },
+      cwd: { type: "string", description: "NLZ 仓库根（默认插件所在仓库）" },
+    },
+    async execute(args) {
+      const repo = repoRoot(args);
+      const problem = repoProblem(repo);
+      if (problem) return { ok: false, error: problem };
+      const argv = ["tasks", args.file];
+      if (args.decisions) argv.push("--decisions", args.decisions);
+      const result = await callNlz(repo, argv, 120000);
+      return {
+        ok: result.ok,
+        exitCode: result.code,
+        summary: firstLines(result.stdout, 40),
+        stderr: firstLines(result.stderr, 12),
+        ms: result.ms,
+      };
+    },
+  },
+  {
+    name: "nlz_explain",
+    description:
+      "查某行生成代码的来源：模板文件:行 + 说明书行号 + 槽位决策。参数：target（产物内路径:行，例如 src/routes.py:12）、out（产物目录，默认 .）、cwd（可选）。",
+    parameters: {
+      target: { type: "string", description: "产物内文件:行，例如 src/routes.py:12", required: true },
+      out: { type: "string", description: "产物目录（相对 cwd，默认 .）" },
+      cwd: { type: "string", description: "NLZ 仓库根（默认插件所在仓库）" },
+    },
+    async execute(args) {
+      const repo = repoRoot(args);
+      const problem = repoProblem(repo);
+      if (problem) return { ok: false, error: problem };
+      const argv = ["explain", args.target];
+      if (args.out) argv.push("--out", args.out);
+      const result = await callNlz(repo, argv, 60000);
+      return {
+        ok: result.ok,
+        exitCode: result.code,
+        summary: firstLines(result.stdout, 6),
+        stderr: firstLines(result.stderr, 8),
+        ms: result.ms,
+      };
+    },
+  },
 ];
 
 // ---------------------------------------------------------------------------

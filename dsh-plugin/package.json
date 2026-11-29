@@ -6,7 +6,9 @@
   "type": "module",
   "main": "host.js",
   "exports": {
-    ".": "./host.js"
+    ".": "./host.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
   },
   "dsh": {
     "bundle": {
@@ -16,5 +18,12 @@
   "engines": {
     "node": ">=24.9.0",
     "dsh": ">=0.2.2-rc.3"
-  }
+  },
+  "files": [
+    "host.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ]
 }

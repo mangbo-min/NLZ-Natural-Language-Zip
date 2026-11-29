@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import tempfile
@@ -52,10 +53,13 @@ def build(
     if target.exists():
         raise NlzError("E_WRITE", f"输出目录已存在，先删掉或换一个：{target}")
 
-    lock = load_lock(cwd / LOCK_NAME)
+    lock_path = cwd / LOCK_NAME
+    lock = load_lock(lock_path)
     verify_lock(template_dir, root, lock)
+    # 模板锁指纹：写进每个生成文件，作为「出自哪一版模板」的水印
+    lock_id = hashlib.sha256(lock_path.read_bytes()).hexdigest()[:12]
 
-    expanded = expand(spec, template_dir, decisions)
+    expanded = expand(spec, template_dir, decisions, lock_id=lock_id)
     map_data = build_map(spec, expanded, template_dir.relative_to(root).as_posix())
 
     staging = Path(tempfile.mkdtemp(prefix=STAGING_PREFIX, dir=str(cwd)))

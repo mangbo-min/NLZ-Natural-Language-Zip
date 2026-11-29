@@ -169,7 +169,7 @@ token 全在 `message.thinking`（`done_reason=length`），单次 1.0-11.4s，�
 ## 4. 特调做法（`experiments/model/Modelfile.frag-v1`）
 
 ```text
-FROM D:/mangbo/Documents/models/qwen3.5-0.8b-wsp/model.Q4_K_M.gguf
+FROM <你的 GGUF 路径>/model.Q4_K_M.gguf
 PARAMETER temperature 0
 PARAMETER top_p 1
 PARAMETER num_predict 240
@@ -233,7 +233,7 @@ SYSTEM """<片段契约 + 4 个 few-shot + 输出格式>"""
 ## 8. 复现
 
 ```bash
-cd D:/mangbo/Documents/0008
+cd <仓库根>
 
 # 1) 片段数据集（需要 ollama；--extra-raw 可省，省略则只用合成种子）
 python scripts/frag_dataset.py --extra-raw experiments/model/raw-model-dev.jsonl
@@ -329,7 +329,7 @@ question: 要不要再加一条额外校验？（写函数体，最多 4 行）�
 ### 10.2 命令（不需要 `--spec` 了）
 
 ```bash
-cd D:/mangbo/Documents/0008          # build 需要仓库根目录的 templates.lock
+cd <仓库根>          # build 需要仓库根目录的 templates.lock
 
 # 引擎内路由：fill 直接用 hint
 python -m nlz fill examples/fragment.nlz -o .tmp/t7/dec-frag.json --fragment-model nlz-frag:v1

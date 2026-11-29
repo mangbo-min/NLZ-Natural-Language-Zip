@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "NLZ tools",
+    "description": "Call nlz_check, nlz_build, nlz_tasks and nlz_explain from a session: parse a spec, expand and gate it into a project, print the structured task package, or trace a generated line back to its spec line.",
+    "detail": "docs/DETAIL.md"
+  }
+}

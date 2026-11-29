@@ -1,4 +1,4 @@
-# NLZ v3
+# NLZ v3 — Natural Language Zip（简压语）
 
 一句话：**受控自然语言说明书 → 确定性展开成完整工程 → 门禁裁决 → 失败不落盘**。
 说明书里只写确定的（实体、字段、规则、验收用例），不确定的参数写成 `槽 = ?` 交给决策文件；
@@ -115,10 +115,11 @@ examples/
   handoff/          三个交接样例：说明书 → nlz slots 题面 → decisions → build 产物
 docs/GRAMMAR.md     八条语句完整参考（与 parse.py 行为逐条对齐）
 docs/FRAGMENT-TUNING.md  片段数据流水线 + nlz-frag:v1 特调与基线对比
+docs/COMPRESSION.md      压缩/解压实测：19–22×、边际成本、模型触达面
 docs/MODEL-FILLER.md  小模型只回选项字母的 filler 用法
 tests/              仓库测试（parse/build/lock/slots/map/examples/ts 栈）
 dsh-plugin/         DSH 工具壳：nlz_check / nlz_build（宿主插件，见 docs/DSH-PLUGIN.md）
-scripts/            accept.sh、accept_tetris.sh、fill_with_model.py
+scripts/            accept*.sh、measure.py（压缩度量）、fill_with_model.py、fill_fragment.py
 templates.lock      模板哈希锁
 ```
 
@@ -185,6 +186,13 @@ src/db.py       sqlite 通用存储层（表名/字段由调用方传）
 
 `manifest.json` 记 `macro: {name, version, explicit}`；不写 `用` 时 `explicit: false`，
 仍然沿用 `栈` 的隐式选择（向后兼容）。当前只做声明与版本校验，宏库本身还没做。
+
+## 许可与出处
+
+- **许可**：MIT（见 [LICENSE](LICENSE)）——可自由使用、修改、再分发，保留版权与许可声明即可。
+- **出处水印**：每个生成文件首行带「模板锁 `<sha256 前 12 位>`」，`manifest.json` 记宏名/版本与锁指纹，
+  `map.json` 记逐行来源。水印是出处标记，**不限制使用**，也不改变产物归属（产物是你的）。
+- **作者与开发方式**：见 [AUTHORS.md](AUTHORS.md)（与 DSH 编码 agent 协作，能力以可复跑测试为准）。
 
 ## 当前限制
 

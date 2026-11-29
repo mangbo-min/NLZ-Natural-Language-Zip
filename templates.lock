@@ -1,18 +1,18 @@
 {
   "templates": {
-    "py-fastapi/db.py.tpl": "sha256:357120b2b87d92948bcd94e4ce9bc0a5b18177b40bc5f66e92de20a98a02719f",
-    "py-fastapi/init.py.tpl": "sha256:3590ce0718c36857a7690673fa01e57179e0d64021ffaa01e5f7cd744efcbb79",
-    "py-fastapi/main.py.tpl": "sha256:3272919e023a2d8d2e586b70bc27d903a027b0025ec6e800842af81c2ed2fbb0",
+    "py-fastapi/db.py.tpl": "sha256:9474da04964de5bcb60c477f8c2bb5d824fe7953602e04edd903631af1fb8bc4",
+    "py-fastapi/init.py.tpl": "sha256:4eeec052e8bbd8923dd6d81a6009ab19e0598b94585834d614c1ff2d9f3d9087",
+    "py-fastapi/main.py.tpl": "sha256:07b233c690c5d029a9303e8a6271b12b58296a993ceb2f8adcd8b24e5bb2f655",
     "py-fastapi/meta.json": "sha256:fb8f54e3f803a75bd98d7c80755be348ceeb720b48b37104f8bddca1dc61c318",
-    "py-fastapi/models.py.tpl": "sha256:acca6e9366c3a355e85ca8ff81c3194851209eeb1191fea31635a2c6c65d39c7",
-    "py-fastapi/pyproject.toml.tpl": "sha256:4fd1c36c8ccce2f69379f953f7cf186da59cd9fc02b8170950f348070d1e4a6b",
-    "py-fastapi/routes.py.tpl": "sha256:9abb00450fde722bbb50e633ead72feaa04055064c36cc620e3caab7f4dd2094",
-    "py-fastapi/test_api.py.tpl": "sha256:32a67d89174d4236275ebeabda123a7d4f71de39e84c75aa9df82a6c16416fdd",
-    "ts-canvas/index.html.tpl": "sha256:a4a4edd725ffac532285719e0ac1c56a33d174055e1611af0f9f1df0cbbada62",
+    "py-fastapi/models.py.tpl": "sha256:f9a7ac19586b97eeb86e3dd3701c9b1c20f3fc62e3b611bf659e013a48325dde",
+    "py-fastapi/pyproject.toml.tpl": "sha256:ae01420c54bcdb329046d47c5d7469e1cb0e48b9b3437fb4a54248e26ce7883e",
+    "py-fastapi/routes.py.tpl": "sha256:a88e14cc44be05cd7e030cacca60393b8c25ad862dbfdc55db82540c0ccf1736",
+    "py-fastapi/test_api.py.tpl": "sha256:ed6047d121475a5b8d0299c1f0ec38f1382b85b2b22bd7c9242f58fb756dba57",
+    "ts-canvas/index.html.tpl": "sha256:58f0bb45faf3c871fa0aee82f8332fc79a5e2beca55cf32e113d893f0393f6ec",
     "ts-canvas/meta.json": "sha256:9c038e52fdf8bf8a459d9e829ebbc5dcca0ea25c1273b4b21bff8b5a2a97b579",
     "ts-canvas/package.json.tpl": "sha256:a4e41015d49c2d6e142da1fd291674b26e723ea576807d0c6d3bcdbe94e95705",
-    "ts-canvas/tetris.test.mjs.tpl": "sha256:6ca54c8ec146d21600ca680c576163b29ad39024b41c4190e3b61d98acabaac4",
-    "ts-canvas/tetris.ts.tpl": "sha256:c53c293ccbf6e1f28dd446fc501550783664c8988b525a647321f8debef684e2"
+    "ts-canvas/tetris.test.mjs.tpl": "sha256:cea2cedc995ed24df995088025e0d6c007821c14bcadde1bdf5bf81ac4c056d1",
+    "ts-canvas/tetris.ts.tpl": "sha256:2430b8b92a42c1076ba2476f6eb514c5807406ef7c3c94420d1e9a465ee3cfbd"
   },
   "version": 1
 }
