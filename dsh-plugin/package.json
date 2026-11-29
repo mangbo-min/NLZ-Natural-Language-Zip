@@ -1,0 +1,20 @@
+{
+  "name": "dsh-plugin-nlz",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NLZ tools for DSH: nlz_check / nlz_build (host half only, no client UI).",
+  "type": "module",
+  "main": "host.js",
+  "exports": {
+    ".": "./host.js"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "node": ">=24.9.0",
+    "dsh": ">=0.2.2-rc.3"
+  }
+}

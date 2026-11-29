@@ -101,6 +101,7 @@ docs/GRAMMAR.md     六条语句完整参考（与 parse.py 行为逐条对齐�
 docs/FRAGMENT-TUNING.md  片段数据流水线 + nlz-frag:v1 特调与基线对比
 docs/MODEL-FILLER.md  小模型只回选项字母的 filler 用法
 tests/              仓库测试（parse/build/lock/slots/map/examples/ts 栈）
+dsh-plugin/         DSH 工具壳：nlz_check / nlz_build（宿主插件，见 docs/DSH-PLUGIN.md）
 scripts/            accept.sh、accept_tetris.sh、fill_with_model.py
 templates.lock      模板哈希锁
 ```
