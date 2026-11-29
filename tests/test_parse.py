@@ -60,7 +60,7 @@ def test_chinese_identifiers_are_allowed():
         ("栈 py/fastapi/sqlite\n", 1, "缺少 包"),
         ("包 t\n", 1, "缺少 栈"),
         ("包 t\n栈 py/fastapi/sqlite\n包 u\n", 3, "只能写一次"),
-        ("包 t\n栈 py/fastapi/sqlite\n实体 a: x:int\n实体 b: y:int\n", 4, "只支持一个实体"),
+        ("包 t\n栈 py/fastapi/sqlite\n实体 a: x:int\n实体 b: y:int\n", 3, "必须给每个实体写路由"),
         ("包 t\n栈 py/fastapi/sqlite\n实体 a: x:decimal\n", 3, "只认 int/str/bool/float"),
         ("包 t\n栈 py/fastapi/sqlite\n实体 a: x:int\n规则 y为空 -> 400 \"m\"\n测试 POST /a 带 x=1 期望 400\n", 4, "不存在的字段"),
         ("包 t\n栈 py/fastapi/sqlite\n实体 a: x:int\n规则 x为空 -> 400 \"m\"\n测试 POST /a 带 x=1 期望 400\n", 4, "只支持 str"),

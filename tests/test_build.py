@@ -20,7 +20,7 @@ def test_build_produces_runnable_product(todo_spec, templates_root, tmp_path):
     assert (target / "src" / "main.py").is_file()
     assert (target / "tests" / "test_api.py").is_file()
     assert (target / "map.json").is_file()
-    assert "def create" in (target / "src" / "main.py").read_text(encoding="utf-8")
+    assert "def create_" in (target / "src" / "routes.py").read_text(encoding="utf-8")
     assert not list(target.rglob("__pycache__"))
 
 
@@ -55,10 +55,11 @@ def test_build_requires_decisions_for_delegated_slot(todo_spec, templates_root, 
 def test_gate_failure_leaves_nothing_behind(todo_spec, templates_root, tmp_path):
     broken_root = tmp_path / "templates"
     shutil.copytree(templates_root, broken_root)
-    template = broken_root / "py-fastapi" / "main.py.tpl"
+    template = broken_root / "py-fastapi" / "routes.py.tpl"
     template.write_text(
         template.read_text(encoding="utf-8").replace(
-            "def create(body: {{实体}}In) -> dict:", "def create(body: {{实体}}In -> dict:"
+            "def create_{{ident}}(body: models.{{ident}}In) -> dict:",
+            "def create_{{ident}}(body: models.{{ident}}In -> dict:"
         ),
         encoding="utf-8",
     )

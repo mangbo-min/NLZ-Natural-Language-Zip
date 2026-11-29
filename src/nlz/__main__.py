@@ -17,6 +17,7 @@ from .lock import LOCK_NAME, write_lock as write_lock_file
 from .mapfile import explain as explain_line
 from .parse import parse
 from .slots import load_decisions, requests_for, requests_json
+from .audit import audit
 from .router import route
 from .tasks import check_decisions, infer_fragment_hint, task_package
 from . import model as model_client
@@ -157,6 +158,29 @@ def cmd_build(args) -> int:
     return 0
 
 
+def cmd_audit(args) -> int:
+    result = audit(Path(args.out), sample=args.sample)
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "ok": result.ok,
+                    "files": result.files,
+                    "lines": result.lines,
+                    "mapped": result.mapped,
+                    "fixed": result.fixed,
+                    "coverage": round(result.coverage, 4),
+                    "problems": result.problems,
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+    else:
+        print(result.text())
+    return 0 if result.ok else 1
+
+
 def cmd_explain(args) -> int:
     target, _, raw = args.target.rpartition(":")
     if not target or not raw.isdigit():
@@ -210,6 +234,12 @@ def build_parser() -> argparse.ArgumentParser:
     build_cmd.add_argument("--decisions", default=None)
     build_cmd.add_argument("--templates-root", default=str(DEFAULT_TEMPLATES))
     build_cmd.set_defaults(func=cmd_build)
+
+    audit_cmd = sub.add_parser("audit", help="事实校验：map.json 与产物是否对得上")
+    audit_cmd.add_argument("--out", default=".", help="产物目录，默认当前目录")
+    audit_cmd.add_argument("--sample", type=int, default=0, help="额外确定性抽检的行数")
+    audit_cmd.add_argument("--json", action="store_true")
+    audit_cmd.set_defaults(func=cmd_audit)
 
     explain = sub.add_parser("explain", help="查某行生成代码的来源（走 map.json）")
     explain.add_argument("target", help="<产物内相对路径>:<行>，例如 src/main.py:12")

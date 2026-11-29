@@ -42,16 +42,16 @@ def _template_dir(templates_root):
 def test_fragment_is_rendered_with_indent(todo_spec, templates_root, tmp_path):
     write_lock(templates_root, tmp_path / "templates.lock")
     target = build(_spec(), "out", tmp_path, templates_root=templates_root, decisions=GOOD)
-    source = (target / "src" / "main.py").read_text(encoding="utf-8")
+    source = (target / "src" / "routes.py").read_text(encoding="utf-8")
     assert '    payload.setdefault("done", False)' in source
 
 
 def test_fragment_lines_map_back_to_the_slot_line(templates_root, tmp_path):
     write_lock(templates_root, tmp_path / "templates.lock")
     target = build(_spec(), "out", tmp_path, templates_root=templates_root, decisions=GOOD)
-    source = (target / "src" / "main.py").read_text(encoding="utf-8").split("\n")
+    source = (target / "src" / "routes.py").read_text(encoding="utf-8").split("\n")
     number = next(i for i, line in enumerate(source, 1) if "setdefault" in line)
-    result = explain(target, str(target / "src" / "main.py"), number)
+    result = explain(target, str(target / "src" / "routes.py"), number)
     assert result.nlz == 5
     assert "槽 校验片段" in result.nlz_text
     assert result.slots["校验片段"].startswith("片段 1 行 sha256:")
@@ -64,7 +64,7 @@ def test_fallback_used_when_slot_not_declared(templates_root, tmp_path):
     )
     write_lock(templates_root, tmp_path / "templates.lock")
     target = build(spec, "out", tmp_path, templates_root=templates_root)
-    assert "    return None" in (target / "src" / "main.py").read_text(encoding="utf-8")
+    assert "    return None" in (target / "src" / "routes.py").read_text(encoding="utf-8")
 
 
 def test_fragment_must_be_delegated_not_pinned(templates_root):

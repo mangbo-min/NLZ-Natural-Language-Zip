@@ -14,10 +14,11 @@ def client(tmp_path, monkeypatch):
     with TestClient(app) as test_client:
         yield test_client
 
-
-{{#tests}}def {{func}}(client):
+{{#entities}}
+{{#tests}}
+def {{func}}(client):
     response = client.{{call}}("{{path}}"{{kwargs}})
     assert response.status_code == {{status}}, response.text
 
-
 {{/tests}}
+{{/entities}}

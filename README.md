@@ -7,7 +7,7 @@
 ## 数据流
 
 ```text
-todo.nlz ──parse──▶ Spec（六条语句，每个节点带说明书行号）
+todo.nlz ──parse──▶ Spec（八条语句，每个节点带说明书行号）
                       │
   templates/*/meta.json ──slots──▶ 题面 JSON ──人 / filler──▶ decisions.json
                       ▼
@@ -39,6 +39,9 @@ cd out && python -m pytest -q && cd ..
 
 # 5) 追溯：这行代码来自说明书哪一行
 python -m nlz explain src/main.py:1 --out out
+
+# 6) 事实校验：map.json 和产物逐行对账
+python -m nlz audit --out out --sample 8
 
 # 6) 片段槽：模型写一段函数体，门禁裁决对错
 python -m nlz build examples/fragment.nlz -o out-frag --decisions examples/fragment.decisions.json
@@ -75,6 +78,18 @@ python -m nlz tasks examples/todo.nlz --decisions examples/decisions.json   # �
 决策坏掉（多键 / 类型错 / 值不在选项 / 与说明书冲突 / 该给没给）在**编译器阶段**就 `E_SLOT`，
 不会等到展开。`--decisions` 通过时任务包带 `decisions_valid: true`。
 
+## 事实校验：`nlz audit`
+
+```bash
+python -m nlz audit --out out          # 行数对账 + 来源可查 + 无来源文件检查
+python -m nlz audit --out out --json   # 给 CI 用
+```
+
+它不重新展开，只核对三件事：每个文件的行数与 `map.json` 一致（手改产物会被抓）、
+每条说明书行号都能在 `map.json` 里找到原文、产物里没有 `map.json` 不认识的「来源不明」文件。
+实测 `examples/todo.nlz` 的产物 **224 行 100% 可追溯**：每行都指回某个语句
+（栈 / 实体 / 规则 / 测试 / 槽），外加模板文件:行。
+
 ## 三条硬保证
 
 1. **可复现**：模板内容被 `templates.lock` 的 sha256 锁住，`build` 前强制校验；
@@ -87,17 +102,18 @@ python -m nlz tasks examples/todo.nlz --decisions examples/decisions.json   # �
 ## 目录结构
 
 ```text
-src/nlz/            parse 六条语句 · expand 槽位/占位符/片段 · write 唯一写入口 · gate 门禁
+src/nlz/            parse 八条语句 · expand 槽位/占位符/片段/多实体/宏 · write 唯一写入口 · gate 门禁
                     lock 模板锁 · slots 决策协议 · tasks 输入编译器 · mapfile explain · __main__ CLI
 templates/
   py-fastapi/       meta.json + 5 个 .tpl（FastAPI + sqlite + pytest，门禁 compile/pytest/ruff）
   ts-canvas/        meta.json + 模板（ts/canvas，门禁 tsc type/build + node --test）
 examples/
   todo.nlz          最小可 build 样例（一个 ? 槽 + decisions.json）
+  shop.nlz          多实体样例：商品 + 订单，各自路由/规则/测试
   fragment.nlz      片段槽样例：模型写一段校验函数体，由门禁裁决
   tetris.nlz        ts/canvas 样例（无实体，只有槽）
   handoff/          三个交接样例：说明书 → nlz slots 题面 → decisions → build 产物
-docs/GRAMMAR.md     六条语句完整参考（与 parse.py 行为逐条对齐）
+docs/GRAMMAR.md     八条语句完整参考（与 parse.py 行为逐条对齐）
 docs/FRAGMENT-TUNING.md  片段数据流水线 + nlz-frag:v1 特调与基线对比
 docs/MODEL-FILLER.md  小模型只回选项字母的 filler 用法
 tests/              仓库测试（parse/build/lock/slots/map/examples/ts 栈）
@@ -148,9 +164,32 @@ python -m nlz fill examples/fragment.nlz -o decisions.json --fragment-model nlz-
 > 落成合法函数体，门禁仍是唯一裁判。为什么不让模型自己归纳：0.8B 会编字段、写反、
 > 或只实现一半（实测见 `docs/FRAGMENT-TUNING.md` 第 10 节）。
 
+## 多模块产物与显式宏
+
+产物不再是一个大 `main.py`，而是四个模块：
+
+```text
+src/main.py     应用入口：只做装配（挂 router）
+src/models.py   每个实体的 In/Out 模型 + 可写列
+src/routes.py   每个实体一个 APIRouter：CRUD + 规则校验（+ 可选片段）
+src/db.py       sqlite 通用存储层（表名/字段由调用方传）
+```
+
+说明书可以显式绑定宏版本：
+
+```text
+包 shop
+栈 py/fastapi/sqlite
+用 crud-fa@1        # 模板 meta 声明了 crud-fa@1；不一致就 E_MACRO
+```
+
+`manifest.json` 记 `macro: {name, version, explicit}`；不写 `用` 时 `explicit: false`，
+仍然沿用 `栈` 的隐式选择（向后兼容）。当前只做声明与版本校验，宏库本身还没做。
+
 ## 当前限制
 
-- **单实体**：第二个 `实体` 直接报错；多实体未实现。
+- **多实体**：支持多个 `实体`，但要给每个实体写 `路由 <实体> = /路径`，规则/测试要带实体名；
+  多实体不支持片段槽，也不允许 `槽 路由`。
 - **规则只有一种**：`规则 <str 字段>为空 -> 4xx "消息"`；没有范围/组合/跨字段校验。
 - **规则必须有测试兜住**：同状态码、请求体带该字段，否则 `check` 失败。
 - **槽值必须在模板选项里**：例如 `py-fastapi` 的路由只能 `/tasks`、`/todos`、`/items`；

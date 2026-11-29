@@ -1,7 +1,12 @@
-"""parse()：说明书文本 → Spec。六条语句：包 / 栈 / 实体 / 槽 / 规则 / 测试。
+"""parse()：说明书文本 → Spec。七条语句：包 / 栈 / 实体 / 槽 / 路由 / 规则 / 测试。
+
+多实体：一个包里可以有多个实体（多资源单应用）。此时：
+- 每个实体必须有 `路由 <实体> = /路径`（没有就报错，不猜路径）；
+- 规则/测试要带实体限定：`规则 任务.title为空 …` / `测试 任务 POST /tasks …`。
+单实体保持旧写法（不带限定），完全向后兼容。
 
 行号一律 1-based 并保留进 Spec —— 源映射（map.json）靠它回答
-「这行生成代码来自说明书哪一行」。没有行号的 Spec 是不可追溯的。
+「这行生成代码来自说明书哪一行」。
 
 语言准入：一条语句只有同时满足「能解析、能生成、能报错且有测试」才算语言的一部分。
 """
@@ -17,26 +22,32 @@ from .errors import ParseError
 FIELD_TYPES = ("int", "str", "bool", "float")
 METHODS = ("GET", "POST", "PATCH", "PUT", "DELETE")
 
-# 用 chr() 定义引号/反斜杠，避免在源码里和转义打架。
 QUOTE = chr(34)
 BACKSLASH = chr(92)
 
 IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 FIELD_TYPE = re.compile(r"^(?:int|str|bool|float)$")
 SLOT_NAME = re.compile(r"^[^\s=]+$")
+WORD = r"[\w\u4e00-\u9fff]+"
+# 规则只认「字段为空 -> 4xx "消息"」；可带实体限定 `实体.字段为空`
+RULE = re.compile(
+    r"^(?:(?P<entity>" + WORD + r")\.)?(?P<field>\S+?)为空\s*->\s*"
+    r'(?P<status>4\d\d)\s*"(?P<message>[^"]*)"$'
+)
+# 测试：[实体] METHOD /path [带 k=v] 期望 状态码
+CASE = re.compile(
+    r"^(?:(?P<entity>" + WORD + r")\s+)?(?P<method>GET|POST|PATCH|PUT|DELETE)\s+"
+    r"(?P<path>/\S*)(?:\s+带\s+(?P<body>.+?))?\s+期望\s+(?P<status>[245]\d\d)$"
+)
+# 路由：路由 <实体> = /路径
+ROUTE = re.compile(r"^(?P<entity>" + WORD + r")\s*=\s*(?P<path>/\S*)$")
+# 宏引用：用 <名字>@<版本>，例如 用 crud-fa@1
+MACRO = re.compile(r"^(?P<name>[A-Za-z0-9_.-]+)@(?P<version>\d+)$")
 
 
 def _is_identifier(name: str) -> bool:
     """Python 标识符（允许中文，因为生成的是 Python 标识符）；关键字不行。"""
     return bool(name) and name.isidentifier() and not keyword.iskeyword(name)
-# 规则只认「字段为空 -> 4xx "消息"」这一种条件；别的写法直接报错，不假装支持。
-RULE = re.compile(
-    r'^(?P<field>\S+?)为空\s*->\s*(?P<status>4\d\d)\s*"(?P<message>[^"]*)"$'
-)
-CASE = re.compile(
-    r"^(?P<method>GET|POST|PATCH|PUT|DELETE)\s+(?P<path>/\S*)"
-    r"(?:\s+带\s+(?P<body>.+?))?\s+期望\s+(?P<status>[245]\d\d)$"
-)
 
 
 @dataclass(frozen=True)
@@ -60,6 +71,7 @@ class Rule:
     status: int
     message: str
     line: int
+    entity: str = ""
 
 
 @dataclass(frozen=True)
@@ -69,6 +81,7 @@ class Case:
     body: dict
     status: int
     line: int
+    entity: str = ""
 
 
 @dataclass(frozen=True)
@@ -82,8 +95,13 @@ class Spec:
     tests: tuple[Case, ...]
     slots: dict  # 名字 → 值 | None（None 表示 ? 委托）
     slot_lines: dict  # 名字 → 说明书写它的那一行
+    routes: dict  # 实体名 → 路由前缀（`路由 实体 = /路径`）
+    route_lines: dict  # 实体名 → 那一行
     source: str
     lines: dict  # 行号 → 原文，给 explain 用
+    macro: str | None = None  # 显式引用的宏名（`用 <名字>@<版本>`）
+    macro_version: int | None = None
+    macro_line: int = 0
 
 
 def strip_comment(raw: str) -> str:
@@ -116,7 +134,7 @@ def _split_top(text: str, separator: str) -> list[str]:
     buf: list[str] = []
     quoted = False
     for char in text:
-        if char == '"':
+        if char == QUOTE:
             quoted = not quoted
             buf.append(char)
             continue
@@ -131,7 +149,7 @@ def _split_top(text: str, separator: str) -> list[str]:
 
 def _unquote(value: str) -> str:
     value = value.strip()
-    if len(value) >= 2 and value[0] == value[-1] == '"':
+    if len(value) >= 2 and value[0] == value[-1] == QUOTE:
         return value[1:-1]
     return value
 
@@ -139,7 +157,7 @@ def _unquote(value: str) -> str:
 def _literal(value: str):
     """测试请求体里的值：引号→str，true/false→bool，数字→int/float。"""
     value = value.strip()
-    if len(value) >= 2 and value[0] == value[-1] == '"':
+    if len(value) >= 2 and value[0] == value[-1] == QUOTE:
         return value[1:-1]
     lowered = value.lower()
     if lowered in ("true", "false"):
@@ -161,7 +179,7 @@ def _parse_entity(rest: str, line: int, source: str) -> Entity:
     name, body = rest.split(":", 1)
     name = name.strip()
     if not _is_identifier(name):
-        raise ParseError(line, f"实体名不合法：{name!r}（只用字母/数字/下划线，且不以数字开头）", source)
+        raise ParseError(line, f"实体名不合法：{name!r}（只用字母/数字/下划线或中文，且不以数字开头）", source)
     fields: list[Field] = []
     for piece in _split_top(body, ","):
         if not piece:
@@ -196,7 +214,8 @@ def _parse_case(rest: str, line: int, source: str) -> Case:
     if not match:
         raise ParseError(
             line,
-            '测试 写法：测试 POST /路径 带 字段=值 期望 201（"带" 可省；状态码 2xx/4xx/5xx）',
+            "测试 写法：[实体] POST /路径 带 字段=值 期望 201"
+            '（"带" 可省；多实体时必须带实体名）',
             source,
         )
     body: dict = {}
@@ -214,44 +233,45 @@ def _parse_case(rest: str, line: int, source: str) -> Case:
             if key in body:
                 raise ParseError(line, f"请求体字段 {key!r} 重复", source)
             body[key] = _literal(value)
-    return Case(match.group("method"), match.group("path"), body, int(match.group("status")), line)
+    return Case(
+        method=match.group("method"),
+        path=match.group("path"),
+        body=body,
+        status=int(match.group("status")),
+        line=line,
+        entity=match.group("entity") or "",
+    )
 
 
-def _check_against_entity(spec: Spec) -> None:
-    if not spec.entities:
-        if spec.rules or spec.tests:
-            line = (spec.rules[0].line if spec.rules else spec.tests[0].line)
-            raise ParseError(line, "没有 实体 就不能写 规则/测试", spec.source)
-        return
-    entity = spec.entities[0]
-    fields = {field.name: field for field in entity.fields}
-    for rule in spec.rules:
-        field = fields.get(rule.field)
-        if field is None:
+def _entity_of(kind: str, qualified: str, entities: tuple[Entity, ...], line: int, source: str) -> Entity:
+    """把「规则/测试」挂到实体上：单实体可省略，多实体必须写。"""
+    if not entities:
+        raise ParseError(line, "没有 实体 就不能写 规则/测试", source)
+    if len(entities) == 1:
+        entity = entities[0]
+        if qualified and qualified != entity.name:
             raise ParseError(
-                rule.line,
-                f"规则引用了不存在的字段 {rule.field!r}（实体有：{', '.join(fields)}）",
-                spec.source,
+                line,
+                f"{kind} 写的实体 {qualified!r} 不存在（只有实体 {entity.name!r}）",
+                source,
             )
-        if field.type != "str":
-            raise ParseError(
-                rule.line, f"规则只支持 str 字段的「为空」判断，{rule.field!r} 是 {field.type}", spec.source
-            )
-    for case in spec.tests:
-        for key, value in case.body.items():
-            field = fields.get(key)
-            if field is None:
-                raise ParseError(
-                    case.line,
-                    f"测试引用了不存在的字段 {key!r}（实体有：{', '.join(fields)}）",
-                    spec.source,
-                )
-            if not _type_matches(field.type, value):
-                raise ParseError(
-                    case.line,
-                    f"测试里 {key}={value!r} 与字段类型 {field.type} 不符",
-                    spec.source,
-                )
+        return entity
+    if not qualified:
+        raise ParseError(
+            line,
+            f"多实体时 {kind} 必须带实体名，例如 {kind} {entities[0].name}.字段 …"
+            if kind == "规则"
+            else f"多实体时 {kind} 必须带实体名，例如 {kind} {entities[0].name} POST /路径 …",
+            source,
+        )
+    for entity in entities:
+        if entity.name == qualified:
+            return entity
+    raise ParseError(
+        line,
+        f"{kind} 写的实体 {qualified!r} 不存在（实体有：{', '.join(e.name for e in entities)}）",
+        source,
+    )
 
 
 def _type_matches(field_type: str, value) -> bool:
@@ -266,20 +286,103 @@ def _type_matches(field_type: str, value) -> bool:
     return False
 
 
-def _reconcile(spec: Spec) -> None:
-    """规则只写校验，测试只写用例；一条规则必须有一条测试兜住，否则报错。
-
-    同一件事写两处必然漂移；对账是自动发现漂移，比靠人记得同步可靠。
-    """
+def _check_against_entity(spec: Spec) -> None:
+    if not spec.entities:
+        if spec.rules or spec.tests:
+            line = spec.rules[0].line if spec.rules else spec.tests[0].line
+            raise ParseError(line, "没有 实体 就不能写 规则/测试", spec.source)
+        return
     for rule in spec.rules:
+        entity = _entity_of("规则", rule.entity, spec.entities, rule.line, spec.source)
+        fields = {field.name: field for field in entity.fields}
+        field = fields.get(rule.field)
+        if field is None:
+            raise ParseError(
+                rule.line,
+                f"规则引用了实体 {entity.name!r} 里不存在的字段 {rule.field!r}"
+                f"（该实体有：{', '.join(fields)}）",
+                spec.source,
+            )
+        if field.type != "str":
+            raise ParseError(
+                rule.line,
+                f"规则只支持 str 字段的「为空」判断，{rule.field!r} 是 {field.type}",
+                spec.source,
+            )
+    for case in spec.tests:
+        entity = _entity_of("测试", case.entity, spec.entities, case.line, spec.source)
+        fields = {field.name: field for field in entity.fields}
+        for key, value in case.body.items():
+            field = fields.get(key)
+            if field is None:
+                raise ParseError(
+                    case.line,
+                    f"测试引用了实体 {entity.name!r} 里不存在的字段 {key!r}"
+                    f"（该实体有：{', '.join(fields)}）",
+                    spec.source,
+                )
+            if not _type_matches(field.type, value):
+                raise ParseError(
+                    case.line,
+                    f"测试里 {key}={value!r} 与字段类型 {field.type} 不符",
+                    spec.source,
+                )
+
+
+def _reconcile(spec: Spec) -> None:
+    """规则只写校验，测试只写用例；每条规则必须有一条同实体的测试兜住。"""
+    for rule in spec.rules:
+        entity = _entity_of("规则", rule.entity, spec.entities, rule.line, spec.source)
         covered = any(
-            case.status == rule.status and rule.field in case.body for case in spec.tests
+            _entity_of("测试", case.entity, spec.entities, case.line, spec.source) == entity
+            and case.status == rule.status
+            and rule.field in case.body
+            for case in spec.tests
         )
         if not covered:
             raise ParseError(
                 rule.line,
-                f'规则「{rule.field}为空 -> {rule.status}」没有对应的测试。'
-                f'补一条：测试 POST <路径> 带 {rule.field}="" 期望 {rule.status}',
+                f'规则「{rule.field}为空 -> {rule.status}」在实体 {entity.name!r} 上没有对应的测试。'
+                f'补一条：测试 {entity.name} POST <路径> 带 {rule.field}="" 期望 {rule.status}',
+                spec.source,
+            )
+
+
+def _check_routes(spec: Spec) -> None:
+    if not spec.routes:
+        if len(spec.entities) > 1:
+            raise ParseError(
+                spec.entities[0].line,
+                "多实体必须给每个实体写路由：路由 <实体> = /路径",
+                spec.source,
+            )
+        return
+    known = {entity.name for entity in spec.entities}
+    seen_paths: dict = {}
+    for name, path in spec.routes.items():
+        if path in seen_paths:
+            raise ParseError(
+                spec.route_lines.get(name, 1),
+                f"路由路径 {path!r} 被 {seen_paths[path]!r} 和 {name!r} 同时使用",
+                spec.source,
+            )
+        seen_paths[path] = name
+        if name not in known:
+            raise ParseError(
+                spec.route_lines.get(name, 1),
+                f"路由 指向的实体 {name!r} 不存在（实体有：{', '.join(known)}）",
+                spec.source,
+            )
+        if path in ("/", "") or not path.startswith("/"):
+            raise ParseError(
+                spec.route_lines.get(name, 1), f"路由 {name!r} 的路径不合法：{path!r}", spec.source
+            )
+    if len(spec.entities) > 1:
+        missing = [entity.name for entity in spec.entities if entity.name not in spec.routes]
+        if missing:
+            raise ParseError(
+                spec.entities[0].line,
+                f"这些实体没有写路由：{', '.join(missing)}（多实体必须每个都写）",
                 spec.source,
             )
 
@@ -295,6 +398,11 @@ def parse(text: str, source: str = "<text>") -> Spec:
     tests: list[Case] = []
     slots: dict = {}
     slot_lines: dict = {}
+    routes: dict = {}
+    route_lines: dict = {}
+    macro: str | None = None
+    macro_version: int | None = None
+    macro_line = 0
     lines: dict = {}
 
     for number, raw in enumerate(text.splitlines(), start=1):
@@ -320,14 +428,32 @@ def parse(text: str, source: str = "<text>") -> Spec:
             if not rest or " " in rest:
                 raise ParseError(number, "栈 后面只能跟一个 lang/framework/db 形式的名字", source)
             if not re.fullmatch(r"[A-Za-z0-9_-]+(?:/[A-Za-z0-9_.-]+)+", rest):
-                raise ParseError(
-                    number, f"栈 要写成 lang/framework[/db]，拿到 {rest!r}", source
-                )
+                raise ParseError(number, f"栈 要写成 lang/framework[/db]，拿到 {rest!r}", source)
             stack, stack_line = rest, number
         elif head == "实体":
-            if entities:
-                raise ParseError(number, "只支持一个实体（多实体未实现）", source)
-            entities.append(_parse_entity(rest, number, source))
+            entity = _parse_entity(rest, number, source)
+            if any(existing.name == entity.name for existing in entities):
+                raise ParseError(number, f"实体 {entity.name!r} 重复", source)
+            entities.append(entity)
+        elif head == "用":
+            match = MACRO.match(rest)
+            if not match:
+                raise ParseError(number, "用 的写法：用 <宏名>@<版本>，例如 用 crud-fa@1", source)
+            if macro is not None:
+                raise ParseError(number, "用 只能写一次", source)
+            macro = match.group("name")
+            macro_version = int(match.group("version"))
+            macro_line = number
+        elif head == "路由":
+            match = ROUTE.match(rest)
+            if not match:
+                raise ParseError(number, "路由 写法：路由 <实体> = /路径", source)
+            name = match.group("entity")
+            path = match.group("path")
+            if name in routes:
+                raise ParseError(number, f"实体 {name!r} 的路由写了两次", source)
+            routes[name] = path
+            route_lines[name] = number
         elif head == "槽":
             name, separated, value = rest.partition("=")
             name = name.strip()
@@ -347,22 +473,23 @@ def parse(text: str, source: str = "<text>") -> Spec:
             if not match:
                 raise ParseError(
                     number,
-                    '规则 只支持：规则 <字段>为空 -> 4xx "消息"（别的条件形式未实现）',
+                    '规则 只支持：规则 [实体.]<字段>为空 -> 4xx "消息"（别的条件形式未实现）',
                     source,
                 )
             rules.append(
                 Rule(
-                    match.group("field"),
-                    int(match.group("status")),
-                    match.group("message"),
-                    number,
+                    field=match.group("field"),
+                    status=int(match.group("status")),
+                    message=match.group("message"),
+                    line=number,
+                    entity=match.group("entity") or "",
                 )
             )
         elif head == "测试":
             tests.append(_parse_case(rest, number, source))
         else:
             raise ParseError(
-                number, f"未知语句 {head!r}（只认 包/栈/实体/槽/规则/测试）", source
+                number, f"未知语句 {head!r}（只认 包/栈/实体/路由/槽/规则/测试/用）", source
             )
 
     if package is None:
@@ -380,9 +507,15 @@ def parse(text: str, source: str = "<text>") -> Spec:
         tests=tuple(tests),
         slots=slots,
         slot_lines=slot_lines,
+        routes=routes,
+        route_lines=route_lines,
+        macro=macro,
+        macro_version=macro_version,
+        macro_line=macro_line,
         source=source,
         lines=lines,
     )
+    _check_routes(spec)
     _check_against_entity(spec)
     _reconcile(spec)
     return spec

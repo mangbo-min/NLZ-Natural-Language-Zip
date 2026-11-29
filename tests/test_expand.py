@@ -15,6 +15,8 @@ def test_expand_produces_all_outputs(todo_spec, templates_root):
     expanded = expand(todo_spec, templates_root / "py-fastapi", {"路由": "/todos"})
     assert set(expanded.files) == {
         "src/main.py",
+        "src/models.py",
+        "src/routes.py",
         "src/db.py",
         "src/__init__.py",
         "tests/test_api.py",

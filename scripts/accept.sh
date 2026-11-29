@@ -31,9 +31,10 @@ kill "$server" 2>/dev/null
 wait "$server" 2>/dev/null
 rm -f out/accept.db 2>/dev/null || true
 
-line=$(grep -n "title: str" out/src/main.py | head -1 | cut -d: -f1)
+line=$(grep -n "title: str" out/src/models.py | head -1 | cut -d: -f1)
 [ -n "$line" ] || fail "产物里找不到字段行"
 $PY -m nlz explain "src/main.py:$line" --out out | grep -q "实体 任务" || fail "explain 字段行没指回说明书"
+$PY -m nlz audit --out out --sample 8 | grep -q "100.0%" || fail "audit 没做到 100% 可追溯"
 $PY -m nlz explain "src/main.py:1" --out out | grep -q "包 todo" || fail "explain 首行没指回说明书"
 
 $PY -m pytest -q || fail "仓库单测"

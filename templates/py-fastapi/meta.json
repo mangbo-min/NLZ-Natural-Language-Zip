@@ -62,6 +62,14 @@
       "to": "src/main.py"
     },
     {
+      "from": "models.py.tpl",
+      "to": "src/models.py"
+    },
+    {
+      "from": "routes.py.tpl",
+      "to": "src/routes.py"
+    },
+    {
       "from": "db.py.tpl",
       "to": "src/db.py"
     },
@@ -111,5 +119,9 @@
         "tests"
       ]
     }
-  ]
+  ],
+  "macro": {
+    "name": "crud-fa",
+    "version": 1
+  }
 }

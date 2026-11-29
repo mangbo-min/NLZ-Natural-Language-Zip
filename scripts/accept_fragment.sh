@@ -10,15 +10,15 @@ mkdir -p .tmp
 
 $PY -m nlz lock >/dev/null || fail "lock"
 $PY -m nlz build examples/fragment.nlz -o out --decisions examples/fragment.decisions.json || fail "build 片段样例"
-grep -q "已完成的标题太长" out/src/main.py || fail "片段没进产物"
+grep -q "已完成的标题太长" out/src/routes.py || fail "片段没进产物"
 [ -f out/map.json ] || fail "缺少 map.json"
 
 ( cd out && $PY -m pytest -q ) || fail "产物单测"
 
-line=$(grep -n "已完成的标题太长" out/src/main.py | cut -d: -f1)
+line=$(grep -n "已完成的标题太长" out/src/routes.py | cut -d: -f1)
 [ -n "$line" ] || fail "找不到片段行"
-$PY -m nlz explain "src/main.py:$line" --out out | grep -q "槽 校验片段" || fail "片段行没追回说明书槽位"
-$PY -m nlz explain "src/main.py:$line" --out out | grep -q "sha256" || fail "片段行没记哈希"
+$PY -m nlz explain "src/routes.py:$line" --out out | grep -q "槽 校验片段" || fail "片段行没追回说明书槽位"
+$PY -m nlz explain "src/routes.py:$line" --out out | grep -q "sha256" || fail "片段行没记哈希"
 
 # 负例 1：违规片段（import）必须被 E_SLOT 拦住，且不落盘
 mkdir -p .tmp/frag-bad

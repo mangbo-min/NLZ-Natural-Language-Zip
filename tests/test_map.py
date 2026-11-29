@@ -32,9 +32,9 @@ def test_every_generated_line_has_a_mapping(built):
 
 def test_field_line_maps_to_entity_statement(built):
     spec, target = built
-    source = (target / "src/main.py").read_text(encoding="utf-8").split("\n")
+    source = (target / "src/models.py").read_text(encoding="utf-8").split("\n")
     number = next(index for index, line in enumerate(source, 1) if "title: str" in line)
-    result = explain(target, str(target / "src/main.py"), number)
+    result = explain(target, str(target / "src/models.py"), number)
     assert result.nlz == spec.entities[0].line
     assert "实体 任务" in result.nlz_text
 
@@ -47,9 +47,9 @@ def test_first_line_maps_to_package_statement(built):
 
 def test_route_line_carries_slot_decision(built):
     _, target = built
-    source = (target / "src/main.py").read_text(encoding="utf-8").split("\n")
-    number = next(index for index, line in enumerate(source, 1) if 'ROUTE = "/todos"' in line)
-    result = explain(target, str(target / "src/main.py"), number)
+    source = (target / "src/routes.py").read_text(encoding="utf-8").split("\n")
+    number = next(index for index, line in enumerate(source, 1) if 'post("/todos"' in line)
+    result = explain(target, str(target / "src/routes.py"), number)
     assert result.slots == {"路由": "/todos"}
 
 

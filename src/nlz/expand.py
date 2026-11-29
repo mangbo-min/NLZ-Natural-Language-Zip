@@ -31,6 +31,8 @@ BLOCK_ALLOWED = {
     "fields": ("name", "type", "default", "sample"),
     "rules": ("field", "status", "message", "expr"),
     "tests": ("func", "call", "method", "path", "status", "body", "kwargs"),
+    # 多实体：每个实体一套模型/表/路由/测试，块内可以再嵌 fields/rules/tests
+    "entities": ("ident", "name", "route", "table", "missing_message", "fields_list"),
 }
 
 GENERATED_TEMPLATE = "(generated)"
@@ -160,7 +162,10 @@ def _emit_text(text: str, start_line: int, nlz: int | None, slot: dict | None, e
 
 def _lookup(name: str, tpl_line: int, context: dict, item: dict | None, item_nlz: int | None) -> tuple:
     if item is not None and name in item:
-        return str(item[name]), item_nlz, None
+        # 行内某个 token 可以声明自己的来源（例如路由来自 槽/路由 语句，而不是实体行）
+        nlz = item.get("_nlz_" + name, item_nlz)
+        slot = item.get("_slot_" + name)
+        return str(item[name]), nlz, slot
     scalars = context["scalars"]
     if name in scalars:
         meta = context["scalar_meta"].get(name) or {}
@@ -224,11 +229,16 @@ def _render_tokens(
                         "模板第 %d 行的块 {{#%s}} 里出现了未声明的占位符 {{%s}}"
                         % (child.line, tok.name, child.name),
                     )
-            for entry in context.get(tok.name) or []:
+            bucket = item.get(tok.name) if item is not None else None
+            if not isinstance(bucket, list):
+                bucket = context.get(tok.name) or []
+            for entry in bucket:
                 _render_tokens(tok.children, context, emits, entry, entry.get("_nlz"))
 
 
-def _group(emits: list[_Emit], tpl_name: str) -> tuple[str, tuple[LineProv, ...]]:
+def _group(
+    emits: list[_Emit], tpl_name: str, default_nlz: int | None = None
+) -> tuple[str, tuple[LineProv, ...]]:
     parts: list[str] = []
     provs: list[LineProv] = []
     line_tpl = 0
@@ -238,7 +248,15 @@ def _group(emits: list[_Emit], tpl_name: str) -> tuple[str, tuple[LineProv, ...]
     for emit in emits:
         if emit.newline:
             parts.append("\n")
-            provs.append(LineProv(tpl_name, line_tpl or emit.tpl_line, line_nlz, line_slot))
+            # 空行没有文本 emission，来源取「换行本身」带的 nlz（块内是条目行，块外是栈）
+            provs.append(
+                LineProv(
+                    tpl_name,
+                    line_tpl or emit.tpl_line,
+                    line_nlz if line_nlz is not None else (emit.nlz if emit.nlz is not None else default_nlz),
+                    line_slot,
+                )
+            )
             line_tpl = 0
             line_nlz = None
             line_slot = None
@@ -252,6 +270,8 @@ def _group(emits: list[_Emit], tpl_name: str) -> tuple[str, tuple[LineProv, ...]
             line_nlz = emit.nlz
         if emit.slot:
             line_slot = dict(line_slot or {}, **emit.slot)
+            if emit.nlz is not None:
+                line_nlz = emit.nlz
     if pending:
         parts.append("\n")
         provs.append(LineProv(tpl_name, line_tpl, line_nlz, line_slot))
@@ -261,7 +281,8 @@ def _group(emits: list[_Emit], tpl_name: str) -> tuple[str, tuple[LineProv, ...]
 def render_text(text: str, tpl_name: str, context: dict) -> RenderedFile:
     emits: list[_Emit] = []
     _render_tokens(_parse_template(text), context, emits, None, None)
-    rendered, prov = _group(emits, tpl_name)
+    default_nlz = (context.get("scalar_meta") or {}).get("栈", {}).get("nlz")
+    rendered, prov = _group(emits, tpl_name, default_nlz)
     return RenderedFile(rendered, prov)
 
 
@@ -323,29 +344,48 @@ def _field_items(spec: Spec, entity: Entity | None) -> list[dict]:
     return items
 
 
-def _rule_items(spec: Spec) -> list[dict]:
-    return [
-        {
-            "field": rule.field,
-            "status": rule.status,
-            "message": rule.message,
-            "expr": 'not str(payload.get("%s") or "").strip()' % rule.field,
-            "_nlz": rule.line,
-        }
-        for rule in spec.rules
-    ]
-
-
-def _test_items(spec: Spec, route: str | None, default_route: str | None) -> list[dict]:
+def _rule_items(spec: Spec, entity: Entity) -> list[dict]:
+    """规则按实体归属筛选；单实体时可以不带实体限定。"""
     items = []
-    for index, case in enumerate(spec.tests, start=1):
+    for rule in spec.rules:
+        if rule.entity and rule.entity != entity.name:
+            continue
+        if not rule.entity and len(spec.entities) > 1:
+            continue
+        items.append(
+            {
+                "field": rule.field,
+                "status": rule.status,
+                "message": rule.message,
+                "expr": 'not str(payload.get("%s") or "").strip()' % rule.field,
+                "_nlz": rule.line,
+            }
+        )
+    return items
+
+
+def _test_items(
+    spec: Spec,
+    entity: Entity,
+    route: str | None,
+    default_route: str | None,
+    multi: bool,
+) -> list[dict]:
+    """测试按实体归属筛选；路径若写的是默认前缀，整体替换成该实体的路由。"""
+    items = []
+    for case in spec.tests:
+        if case.entity and case.entity != entity.name:
+            continue
+        if not case.entity and multi:
+            continue
         path = case.path
         if route and default_route and path.startswith(default_route):
             path = route + path[len(default_route) :]
         body = _py_literal(case.body) if case.body else ""
+        index = len(items) + 1
         items.append(
             {
-                "func": f"test_case_{index}",
+                "func": f"test_{entity.name}_{index}" if multi else f"test_case_{index}",
                 "call": case.method.lower(),
                 "method": case.method,
                 "path": path,
@@ -353,6 +393,58 @@ def _test_items(spec: Spec, route: str | None, default_route: str | None) -> lis
                 "body": body or "{}",
                 "kwargs": (", json=" + body) if body else "",
                 "_nlz": case.line,
+            }
+        )
+    return items
+
+
+def _route_for(spec: Spec, entity: Entity, chosen: dict, declared: dict) -> tuple:
+    """→ (route, 说明书行号, 槽位来源)。显式 路由 语句 > 槽 路由 > 模板默认。"""
+    explicit = spec.routes.get(entity.name)
+    if explicit:
+        return explicit, spec.route_lines.get(entity.name), None
+    if len(spec.entities) == 1:
+        route = chosen.get("路由")
+        if route:
+            line = spec.slot_lines.get("路由")
+            return str(route), line, {"路由": str(route)}
+        conf = declared.get("路由") or {}
+        return str(conf.get("default") or "/tasks"), spec.stack_line, None
+    raise NlzError(
+        "E_SLOT", f"实体 {entity.name!r} 没有路由（多实体必须写 路由 实体 = /路径）"
+    )
+
+
+def _entity_items(
+    spec: Spec,
+    chosen: dict,
+    declared: dict,
+    default_route: str | None,
+    language: str,
+) -> list[dict]:
+    multi = len(spec.entities) > 1
+    items = []
+    for entity in spec.entities:
+        route, route_nlz, route_slot = _route_for(spec, entity, chosen, declared)
+        names = [field.name for field in entity.fields if field.name != "id"]
+        item = {
+            "ident": entity.name,
+            "name": entity.name,
+            "route": route,
+            "_nlz_route": route_nlz,
+        }
+        if route_slot:
+            item["_slot_route"] = route_slot
+        items.append(
+            {
+                **item,
+                "table": route.strip("/").replace("/", "_"),
+                "missing_message": "not found" if language == "en" else f"{entity.name}不存在",
+                "fields_list": json.dumps(names, ensure_ascii=False),
+                "fields": _field_items(spec, entity),
+                "rules": _rule_items(spec, entity),
+                "tests": _test_items(spec, entity, route, default_route, multi),
+                "_nlz": entity.line,
             }
         )
     return items
@@ -418,11 +510,49 @@ def validate_fragment(text: str, request, line: int) -> str:
     return body
 
 
+def _check_macro(spec: Spec, meta: dict) -> dict:
+    """显式宏引用必须和模板 meta 声明的宏一致；不写就沿用栈的隐式选择。"""
+    declared = meta.get("macro")
+    if spec.macro is None:
+        if not declared:
+            return {"name": None, "version": None, "explicit": False}
+        return {"name": declared.get("name"), "version": declared.get("version"), "explicit": False}
+    if not declared:
+        raise NlzError(
+            "E_MACRO",
+            f"说明书引用了宏 {spec.macro}@{spec.macro_version}，但这套模板没有声明宏",
+        )
+    if declared.get("name") != spec.macro or declared.get("version") != spec.macro_version:
+        raise NlzError(
+            "E_MACRO",
+            f"宏不匹配：说明书写 {spec.macro}@{spec.macro_version}，"
+            f"模板声明 {declared.get('name')}@{declared.get('version')}（模板改了？重锁或改说明书）",
+        )
+    return {
+        "name": declared.get("name"),
+        "version": declared.get("version"),
+        "explicit": True,
+        "nlz": spec.macro_line,
+    }
+
+
 def context_for(spec: Spec, meta: dict, decisions: dict | None = None) -> dict:
-    """说明书 + 模板 + 决策 → 渲染上下文（scalars / scalar_meta / 四个块的数据）。"""
-    entity = spec.entities[0] if spec.entities else None
+    """说明书 + 模板 + 决策 → 渲染上下文（scalars / entities / 四个块的数据）。"""
+    multi = len(spec.entities) > 1
     declared = meta.get("slots") or {}
     requests = requests_for(meta)
+    macro = _check_macro(spec, meta)
+
+    if multi and "路由" in spec.slots:
+        raise NlzError("E_SLOT", "多实体用 `路由 <实体> = /路径` 指定前缀，不要用 槽 路由")
+    fragment_slots = {request.name for request in requests if request.type == "fragment"}
+    if multi and fragment_slots & set(spec.slots):
+        raise NlzError(
+            "E_SLOT",
+            "多实体暂不支持片段槽：说明书里不要用 "
+            + "、".join(sorted(fragment_slots & set(spec.slots)))
+            + "（片段槽目前只服务单实体模板）",
+        )
 
     merged = dict(decisions or {})
     for name, value in spec.slots.items():
@@ -452,6 +582,7 @@ def context_for(spec: Spec, meta: dict, decisions: dict | None = None) -> dict:
         merged[name] = value
     chosen = resolve_decisions(requests, merged)
 
+    entity = spec.entities[0] if spec.entities else None
     scalars: dict = {"包": spec.package, "栈": spec.stack}
     scalar_meta: dict = {
         "包": {"nlz": spec.package_line},
@@ -471,6 +602,33 @@ def context_for(spec: Spec, meta: dict, decisions: dict | None = None) -> dict:
         scalars[name] = value
         scalar_meta[name] = {"nlz": spec.slot_lines.get(name, spec.stack_line), "slot": name}
 
+    default_route = None
+    if "路由" in declared:
+        options = [
+            option["value"] if isinstance(option, dict) else option
+            for option in declared["路由"].get("options") or []
+        ]
+        default_route = options[0] if options else declared["路由"].get("default")
+
+    language = str(chosen.get("错误语言") or (declared.get("错误语言") or {}).get("default") or "zh")
+    entities = _entity_items(spec, chosen, declared, default_route, language)
+
+    if entities:
+        first = entities[0]
+        scalars["路由"] = first["route"]
+        scalars["表名"] = first["table"]
+        first_slot = first.get("_slot_route")
+        scalar_meta["路由"] = {"nlz": first.get("_nlz_route", spec.stack_line)}
+        if first_slot:
+            scalar_meta["路由"]["slot"] = "路由"
+        scalar_meta["表名"] = scalar_meta["路由"]
+        scalars["字段名列表"] = first["fields_list"]
+        scalar_meta["字段名列表"] = {"nlz": entity.line if entity else spec.package_line}
+
+    first_name = entity.name if entity else ""
+    scalars["消息_不存在"] = "not found" if language == "en" else f"{first_name}不存在"
+    scalar_meta["消息_不存在"] = scalar_meta.get("错误语言") or {"nlz": spec.stack_line}
+
     fragments: dict = {}
     for request in requests:
         if request.type != "fragment":
@@ -486,40 +644,16 @@ def context_for(spec: Spec, meta: dict, decisions: dict | None = None) -> dict:
             },
         }
 
-    route = scalars.get("路由")
-    if route:
-        scalars["表名"] = route.strip("/").replace("/", "_")
-        scalar_meta["表名"] = scalar_meta["路由"]
-
-    if entity is not None:
-        scalars["字段名列表"] = json.dumps(
-            [field.name for field in entity.fields if field.name != "id"], ensure_ascii=False
-        )
-        scalar_meta["字段名列表"] = {"nlz": entity.line}
-
-    language = scalars.get("错误语言", "zh")
-    entity_name = entity.name if entity else ""
-    scalars["消息_不存在"] = "not found" if language == "en" else f"{entity_name}不存在"
-    scalar_meta["消息_不存在"] = scalar_meta.get("错误语言") or {"nlz": spec.stack_line}
-
-    default_route = None
-    if "路由" in declared:
-        options = [option["value"] if isinstance(option, dict) else option for option in declared["路由"].get("options") or []]
-        default_route = options[0] if options else declared["路由"].get("default")
-
     return {
+        "macro": macro,
         "scalars": scalars,
         "scalar_meta": scalar_meta,
-        "fields": _field_items(spec, entity),
-        "rules": _rule_items(spec),
-        "tests": _test_items(spec, route, default_route),
+        "entities": entities,
+        "fields": entities[0]["fields"] if entities else [],
+        "rules": entities[0]["rules"] if entities else [],
+        "tests": entities[0]["tests"] if entities else [],
         "fragments": fragments,
     }
-
-
-# --------------------------------------------------------------------------- #
-# 入口
-# --------------------------------------------------------------------------- #
 
 
 def read_meta(template_dir: Path) -> dict:
@@ -555,9 +689,11 @@ def _safe_output(relative: str, meta_path: Path) -> str:
 
 
 def _manifest(spec: Spec, context: dict, outputs: list[str]) -> RenderedFile:
+    macro = context.get("macro") or {}
     data = {
         "package": spec.package,
         "stack": spec.stack,
+        "macro": {"name": macro.get("name"), "version": macro.get("version"), "explicit": bool(macro.get("explicit"))},
         "entity": context["scalars"]["实体"],
         "route": context["scalars"].get("路由", ""),
         "files": sorted(outputs) + ["manifest.json"],

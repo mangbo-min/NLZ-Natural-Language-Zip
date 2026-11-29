@@ -27,7 +27,15 @@ CASES = {
     "readings": {"路由": "/items", "错误语言": "en"},
 }
 
-PRODUCTS = ("src/main.py", "src/db.py", "src/__init__.py", "tests/test_api.py", "pyproject.toml")
+PRODUCTS = (
+    "src/main.py",
+    "src/models.py",
+    "src/routes.py",
+    "src/db.py",
+    "src/__init__.py",
+    "tests/test_api.py",
+    "pyproject.toml",
+)
 
 
 @pytest.mark.parametrize("name", sorted(CASES))
@@ -54,8 +62,8 @@ def test_handoff_example_builds(name, templates_root, tmp_path):
     for slot, value in CASES[name].items():
         assert map_data["slots"][slot] == value
 
-    main_py = (target / "src" / "main.py").read_text(encoding="utf-8")
-    assert f'ROUTE = "{CASES[name]["路由"]}"' in main_py
+    routes_py = (target / "src" / "routes.py").read_text(encoding="utf-8")
+    assert f'post("{CASES[name]["路由"]}"' in routes_py
 
     # 源映射可用：第 1 行来自说明书里的「包」语句（样例第 2 行）。
     explanation = explain(target, str(target / "src" / "main.py"), 1)
