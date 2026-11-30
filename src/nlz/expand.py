@@ -21,18 +21,43 @@ from .parse import Entity, Field, Spec
 from .slots import requests_for, resolve as resolve_decisions
 
 # 栈 → 模板目录。一个语言一套模板，不做注册表、不做多模板选择。
-STACKS = {"py/fastapi/sqlite": "py-fastapi", "ts/canvas": "ts-canvas"}
+STACKS = {
+    "py/fastapi/sqlite": "py-fastapi",
+    "ts/canvas": "ts-canvas",
+    # 以下为并行开发中的新栈（模板目录由子代理产出，主代理验收）
+    "py/flask/sqlite": "py-flask",
+    "node/http/sqlite": "node-http",
+    "ts/node": "ts-node",
+    "rust/std": "rust-std",
+    # 第二批（Go/Java/.NET/C/C++，工具链装在 D:/tools）
+    "go/net-http": "go-nethttp",
+    "java/httpserver": "java-httpserver",
+    "dotnet/http": "dotnet-http",
+    "c/socket": "c-socket",
+    "cpp/socket": "cpp-socket",
+}
 PY_TYPES = {"int": "int", "str": "str", "bool": "bool", "float": "float"}
 DEFAULT_LITERALS = {"true": "True", "false": "False"}
 SAMPLE_FALLBACK = {"int": "1", "float": "1.0", "bool": "True", "str": '""'}
 
 # 块里允许出现的占位符。出现别的直接报错，不静默留空。
 BLOCK_ALLOWED = {
-    "fields": ("name", "type", "default", "sample"),
-    "rules": ("field", "status", "message", "expr"),
-    "tests": ("func", "call", "method", "path", "status", "body", "kwargs"),
+    # type/default/sample/body 是 Python 字面量（py 栈模板用）；
+    # kind/default_json/sample_json/body_json 是语言中立的原始值和 JSON，供其它语言栈用。
+    "fields": ("name", "type", "kind", "default", "default_json", "default_value_json", "sample", "sample_json"),
+    "rules": ("field", "status", "message", "message_json", "expr"),
+    "tests": ("func", "call", "method", "path", "status", "body", "body_json", "kwargs"),
     # 多实体：每个实体一套模型/表/路由/测试，块内可以再嵌 fields/rules/tests
-    "entities": ("ident", "name", "route", "table", "missing_message", "fields_list"),
+    "entities": (
+        "ident",
+        "name",
+        "route",
+        "route_json",
+        "table",
+        "missing_message",
+        "missing_message_json",
+        "fields_list",
+    ),
 }
 
 GENERATED_TEMPLATE = "(generated)"
@@ -336,17 +361,22 @@ def _field_items(spec: Spec, entity: Entity | None) -> list[dict]:
         if field.name == "id":
             continue
         default = _default_expr(field)
-        sample = SAMPLE_FALLBACK[field.type]
+        default_json = "" if field.default is None else json.dumps(field.default, ensure_ascii=False)
+        sample_value: object = {"int": 1, "float": 1.0, "bool": True, "str": ""}[field.type]
         for case in spec.tests:
             if field.name in case.body:
-                sample = _py_literal(case.body[field.name])
+                sample_value = case.body[field.name]
                 break
         items.append(
             {
                 "name": field.name,
                 "type": PY_TYPES[field.type],
+                "kind": field.type,
                 "default": "" if default is None else f" = {default}",
-                "sample": sample,
+                "default_json": "" if not default_json else f" = {default_json}",
+                "default_value_json": default_json,
+                "sample": _py_literal(sample_value),
+                "sample_json": json.dumps(sample_value, ensure_ascii=False),
                 "_nlz": field.line,
             }
         )
@@ -366,6 +396,7 @@ def _rule_items(spec: Spec, entity: Entity) -> list[dict]:
                 "field": rule.field,
                 "status": rule.status,
                 "message": _str_literal(rule.message),
+                "message_json": json.dumps(rule.message, ensure_ascii=False),
                 "expr": 'not str(payload.get("%s") or "").strip()' % rule.field,
                 "_nlz": rule.line,
             }
@@ -391,6 +422,7 @@ def _test_items(
         if route and default_route and path.startswith(default_route):
             path = route + path[len(default_route) :]
         body = _py_literal(case.body) if case.body else ""
+        body_json = json.dumps(case.body, ensure_ascii=False) if case.body else "{}"
         index = len(items) + 1
         items.append(
             {
@@ -400,6 +432,7 @@ def _test_items(
                 "path": path,
                 "status": case.status,
                 "body": body or "{}",
+                "body_json": body_json,
                 "kwargs": (", json=" + body) if body else "",
                 "_nlz": case.line,
             }
@@ -448,7 +481,11 @@ def _entity_items(
             {
                 **item,
                 "table": route.strip("/").replace("/", "_"),
+                "route_json": json.dumps(route, ensure_ascii=False),
                 "missing_message": "not found" if language == "en" else f"{entity.name}不存在",
+                "missing_message_json": json.dumps(
+                    "not found" if language == "en" else f"{entity.name}不存在", ensure_ascii=False
+                ),
                 "fields_list": json.dumps(names, ensure_ascii=False),
                 "fields": _field_items(spec, entity),
                 "rules": _rule_items(spec, entity),
@@ -516,6 +553,9 @@ def validate_fragment(text: str, request, line: int) -> str:
             )
         if isinstance(node, ast.Attribute) and node.attr.startswith("__"):
             raise NlzError("E_SLOT", f"片段里不允许访问 {node.attr}")
+        if isinstance(node, ast.Attribute) and node.attr in ("format", "format_map"):
+            # format 的 {} 字段可以穿过 Attribute/Name 白名单检查，直接禁掉调用。
+            raise NlzError("E_SLOT", f"片段里不允许调用 .{node.attr}()")
         if isinstance(node, ast.Name) and node.id.startswith("__"):
             raise NlzError("E_SLOT", f"片段里不允许 {node.id}")
     if request.allowed:

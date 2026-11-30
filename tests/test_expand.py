@@ -110,3 +110,43 @@ def test_rule_message_backslash_is_escaped_for_code(templates_root):
     routes = expanded.files["src/routes.py"].text
     assert '"C:\\\\temp\\\\"' in routes
     compile(routes, "routes.py", "exec")  # 生成代码必须能编译
+
+
+def test_language_neutral_placeholders_are_json(tmp_path, templates_root):
+    """非 Python 栈靠 *_json 占位符：值必须是合法 JSON，不能是 Python 字面量。"""
+    template = tmp_path / "tpl"
+    template.mkdir()
+    (template / "meta.json").write_text(
+        json.dumps(
+            {
+                "stack": "x",
+                "outputs": [{"from": "out.txt.tpl", "to": "out.txt"}],
+                "gates": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (template / "out.txt.tpl").write_text(
+        "{{#entities}}\n"
+        "route={{route_json}} missing={{missing_message_json}}\n"
+        "{{#fields}}field={{name}} kind={{kind}} default={{default_json}} value={{default_value_json}} sample={{sample_json}}\n{{/fields}}"
+        "{{#rules}}rule={{field}} {{status}} {{message_json}}\n{{/rules}}"
+        "{{#tests}}test={{func}} {{method}} {{path}} {{status}} {{body_json}}\n{{/tests}}"
+        "{{/entities}}\n",
+        encoding="utf-8",
+    )
+    spec = parse(
+        '包 t\n栈 py/fastapi/sqlite\n实体 任务: id:int, title:str, done:bool=false\n'
+        '路由 任务 = /todos\n规则 任务.title为空 -> 400 "标题不能为空"\n'
+        '测试 POST /todos 带 title="" 期望 400\n测试 GET /todos 期望 200\n',
+        "neutral.nlz",
+    )
+    expanded = expand(spec, template)
+    text = expanded.files["out.txt"].text
+    assert 'route="/todos"' in text
+    assert 'missing="任务不存在"' in text
+    assert 'kind=str default= value= sample=""' in text
+    assert "default= = false value=false" in text
+    assert 'rule=title 400 "标题不能为空"' in text
+    assert 'test=test_case_1 POST /todos 400 {"title": ""}' in text
+    assert 'test=test_case_2 GET /todos 200 {}' in text

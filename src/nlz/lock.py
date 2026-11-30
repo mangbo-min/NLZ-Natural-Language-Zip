@@ -21,11 +21,15 @@ def digest(path: Path) -> str:
 
 
 def _template_files(root: Path) -> list[Path]:
-    return [
+    """按相对 posix 路径排序：Windows 的 Path 排序大小写不敏感、和字符串序不一致，
+    会让锁文件顺序随平台变（跨机器重锁就对不上）。"""
+    root = Path(root)
+    files = [
         path
-        for path in sorted(root.rglob("*"))
+        for path in root.rglob("*")
         if path.is_file() and "__pycache__" not in path.as_posix()
     ]
+    return sorted(files, key=lambda path: path.relative_to(root).as_posix())
 
 
 def compute(root: Path) -> dict:

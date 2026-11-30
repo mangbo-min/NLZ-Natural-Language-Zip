@@ -1,0 +1,134 @@
+{
+  "stack": "cpp/socket",
+  "macro": {
+    "name": "crud-cpp",
+    "version": 1
+  },
+  "slots": {
+    "路由": {
+      "question": "接口路由前缀用哪个？",
+      "default": "/tasks",
+      "options": [
+        {
+          "letter": "A",
+          "value": "/tasks",
+          "label": "任务（/tasks）",
+          "when": "实体是任务/待办"
+        },
+        {
+          "letter": "B",
+          "value": "/todos",
+          "label": "待办（/todos）",
+          "when": "偏口语的待办清单"
+        },
+        {
+          "letter": "C",
+          "value": "/items",
+          "label": "条目（/items）",
+          "when": "泛化的条目资源"
+        }
+      ]
+    },
+    "错误语言": {
+      "question": "错误消息用哪种语言？",
+      "default": "zh",
+      "options": [
+        {
+          "letter": "A",
+          "value": "zh",
+          "label": "中文",
+          "when": "调用方是中文使用者"
+        },
+        {
+          "letter": "B",
+          "value": "en",
+          "label": "英文",
+          "when": "接口面向英文调用方"
+        }
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "from": "json.hpp.tpl",
+      "to": "src/json.hpp"
+    },
+    {
+      "from": "models.hpp.tpl",
+      "to": "src/models.hpp"
+    },
+    {
+      "from": "store.hpp.tpl",
+      "to": "src/store.hpp"
+    },
+    {
+      "from": "routes.hpp.tpl",
+      "to": "src/routes.hpp"
+    },
+    {
+      "from": "routes.cpp.tpl",
+      "to": "src/routes.cpp"
+    },
+    {
+      "from": "main.cpp.tpl",
+      "to": "src/main.cpp"
+    },
+    {
+      "from": "tests.cpp.tpl",
+      "to": "tests/tests.cpp"
+    }
+  ],
+  "gates": [
+    {
+      "name": "compile",
+      "command": [
+        "g++",
+        "-std=c++17",
+        "-O1",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-o",
+        "app",
+        "src/*.cpp",
+        "-lws2_32"
+      ]
+    },
+    {
+      "name": "compile-tests",
+      "command": [
+        "g++",
+        "-std=c++17",
+        "-O1",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Isrc",
+        "-o",
+        "tests.exe",
+        "tests/tests.cpp",
+        "src/routes.cpp",
+        "-lws2_32"
+      ]
+    },
+    {
+      "name": "test",
+      "command": [
+        "cmd",
+        "/c",
+        "tests.exe"
+      ]
+    },
+    {
+      "name": "clean",
+      "command": [
+        "cmd",
+        "/c",
+        "del",
+        "/q",
+        "app.exe",
+        "tests.exe"
+      ]
+    }
+  ]
+}

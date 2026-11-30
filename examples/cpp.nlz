@@ -1,0 +1,13 @@
+# 一个待办服务：C++17 + WinSock2（零第三方依赖）。单实体、一条规则、八个验收用例
+包 cpp
+栈 cpp/socket
+实体 任务: id:int, title:str, done:bool=false
+规则 title为空 -> 400 "标题不能为空"
+测试 POST /tasks 带 title="买菜" 期望 201
+测试 POST /tasks 带 title="" 期望 400
+测试 POST /tasks 带 done=true 期望 422
+测试 GET /tasks 期望 200
+测试 GET /tasks/1 期望 200
+测试 GET /tasks/999 期望 404
+测试 PATCH /tasks/1 带 title="" 期望 400
+测试 DELETE /tasks/1 期望 204

@@ -85,7 +85,11 @@ ok: <file>  包=ledger  栈=py/fastapi/sqlite  实体=1  规则=1  测试=4  槽
 - 形状：ASCII 字母/数字/`_`/`-` 作为第一段，后跟 **至少一个** `/段`（段允许 `.`）。
 - 全文件只能写一次，且必须有。
 - `check` 只校验形状，不校验认不认识；`build` 才按 `expand.py` 的 `STACKS` 找模板目录。
-  当前仓库模板：`py/fastapi/sqlite` → `templates/py-fastapi`，`ts/canvas` → `templates/ts-canvas`。
+  当前仓库模板（11 个栈）：`py/fastapi/sqlite` → `templates/py-fastapi`、`py/flask/sqlite` → `templates/py-flask`、
+`node/http/sqlite` → `templates/node-http`、`ts/node` → `templates/ts-node`、`rust/std` → `templates/rust-std`、
+`go/net-http` → `templates/go-nethttp`、`java/httpserver` → `templates/java-httpserver`、
+`dotnet/http` → `templates/dotnet-http`、`c/socket` → `templates/c-socket`、`cpp/socket` → `templates/cpp-socket`、
+`ts/canvas` → `templates/ts-canvas`。
 
 合法：
 
@@ -98,7 +102,7 @@ ok: <file>  包=ledger  栈=py/fastapi/sqlite  实体=1  规则=1  测试=4  槽
 ```
 
 `栈 py/fastapi`、`栈 py/fastapi/sqlite/extra` 也能过 `check`（形状合法），
-但 build 会报 `E_SLOT: 不认识的栈 ...（已知：py/fastapi/sqlite, ts/canvas）`。
+但 build 会报 `E_SLOT: 不认识的栈 ...（已知：py/fastapi/sqlite, py/flask/sqlite, node/http/sqlite, ts/node, rust/std, go/net-http, java/httpserver, dotnet/http, c/socket, cpp/socket, ts/canvas）`。
 
 错误形态：
 

@@ -1,0 +1,21 @@
+# 多实体 + 中文实体名/字段名：一个包两个资源（商品 / 订单），各自路由、规则与验收。
+# 同一套 go/net-http 模板；中文名只进字符串表，不生成 Go 标识符。
+包 go_multi
+栈 go/net-http
+用 crud-go@1
+实体 商品: id:int, 名称:str, 价格:int=0, 在售:bool=false
+实体 订单: id:int, 备注:str, 已付款:bool=false
+路由 商品 = /products
+路由 订单 = /orders
+规则 商品.名称为空 -> 400 "商品名不能为空"
+规则 订单.备注为空 -> 400 "备注不能为空"
+测试 商品 POST /products 带 名称="铅笔", 价格=3 期望 201
+测试 商品 GET /products 期望 200
+测试 商品 POST /products 带 名称="" 期望 400
+测试 商品 POST /products 期望 422
+测试 商品 GET /products/999 期望 404
+测试 商品 DELETE /products/1 期望 204
+测试 订单 POST /orders 带 备注="尽快发货" 期望 201
+测试 订单 GET /orders 期望 200
+测试 订单 POST /orders 带 备注="" 期望 400
+测试 订单 DELETE /orders/999 期望 404

@@ -1,0 +1,14 @@
+# C11 + WinSock2 待办服务：一个实体、一条规则、八个验收用例（201/200/400/404/422/204）
+包 c
+栈 c/socket
+用 crud-c@1
+实体 任务: id:int, title:str, owner:str, done:bool=false
+规则 title为空 -> 400 "标题不能为空"
+测试 POST /tasks 带 title="买菜", owner="张三" 期望 201
+测试 GET /tasks/1 期望 200
+测试 GET /tasks 期望 200
+测试 POST /tasks 带 title="", owner="张三" 期望 400
+测试 POST /tasks 带 title="加班" 期望 422
+测试 PATCH /tasks/1 带 title="", owner="张三" 期望 400
+测试 DELETE /tasks/1 期望 204
+测试 GET /tasks/999 期望 404

@@ -1237,19 +1237,22 @@ def main(argv=None) -> int:
     parser.add_argument("--judge-model", default=DEFAULT_JUDGE, help="语义过滤用的裁判模型")
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT, help="单次 ollama 超时秒数")
     parser.add_argument("--limit", type=int, default=0, help="只跑前 N 条候选（0=全部，调试用）")
+    parser.add_argument("--split", choices=["dev", "heldout", "all"], default="dev",
+                        help="用哪套题面生成候选（默认 dev；heldout/all 需配合 --extra-raw）")
     args = parser.parse_args(argv)
 
     candidates: list[dict] = []
-    for question in DEV_QUESTIONS:
+    questions = DEV_QUESTIONS if args.split == "dev" else HELDOUT_QUESTIONS if args.split == "heldout" else QUESTIONS
+    for question in questions:
         candidates.extend(synthetic_candidates(question))
     extra_path = args.extra_raw
     if extra_path is None and not args.no_extra_raw:
-        default_raw = Path(args.out) / "raw-model-dev.jsonl"
+        default_raw = Path(args.out) / f"raw-model-{args.split if args.split != 'all' else 'dev'}.jsonl"
         if default_raw.is_file():
             extra_path = str(default_raw)
             print(f"自动载入模型原始候选：{default_raw}（用 --no-extra-raw 可关闭）")
     if extra_path:
-        extra = load_extra_raw(extra_path, "dev")
+        extra = load_extra_raw(extra_path, "dev" if args.split == "all" else args.split)
         candidates.extend(extra)
         print(f"载入 --extra-raw：{len(extra)} 条（{extra_path}）")
     if args.limit:

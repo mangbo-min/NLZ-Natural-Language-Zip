@@ -1,0 +1,150 @@
+{
+  "stack": "c/socket",
+  "macro": {
+    "name": "crud-c",
+    "version": 1
+  },
+  "slots": {
+    "路由": {
+      "question": "接口路由前缀用哪个？",
+      "default": "/tasks",
+      "options": [
+        {
+          "letter": "A",
+          "value": "/tasks",
+          "label": "任务（/tasks）",
+          "when": "实体是任务/待办"
+        },
+        {
+          "letter": "B",
+          "value": "/todos",
+          "label": "待办（/todos）",
+          "when": "偏口语的待办清单"
+        },
+        {
+          "letter": "C",
+          "value": "/items",
+          "label": "条目（/items）",
+          "when": "泛化的条目资源"
+        }
+      ]
+    },
+    "错误语言": {
+      "question": "错误消息用哪种语言？",
+      "default": "zh",
+      "options": [
+        {
+          "letter": "A",
+          "value": "zh",
+          "label": "中文",
+          "when": "调用方是中文使用者"
+        },
+        {
+          "letter": "B",
+          "value": "en",
+          "label": "英文",
+          "when": "接口面向英文调用方"
+        }
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "from": "json.h.tpl",
+      "to": "src/json.h"
+    },
+    {
+      "from": "json.c.tpl",
+      "to": "src/json.c"
+    },
+    {
+      "from": "models.h.tpl",
+      "to": "src/models.h"
+    },
+    {
+      "from": "models.c.tpl",
+      "to": "src/models.c"
+    },
+    {
+      "from": "store.h.tpl",
+      "to": "src/store.h"
+    },
+    {
+      "from": "store.c.tpl",
+      "to": "src/store.c"
+    },
+    {
+      "from": "routes.h.tpl",
+      "to": "src/routes.h"
+    },
+    {
+      "from": "routes.c.tpl",
+      "to": "src/routes.c"
+    },
+    {
+      "from": "main.c.tpl",
+      "to": "src/main.c"
+    },
+    {
+      "from": "test.c.tpl",
+      "to": "tests/test.c"
+    }
+  ],
+  "gates": [
+    {
+      "name": "compile",
+      "command": [
+        "gcc",
+        "-std=c11",
+        "-O1",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Isrc",
+        "-o",
+        "app.exe",
+        "src/json.c",
+        "src/models.c",
+        "src/store.c",
+        "src/routes.c",
+        "src/main.c",
+        "-lws2_32"
+      ]
+    },
+    {
+      "name": "compile-test",
+      "command": [
+        "gcc",
+        "-std=c11",
+        "-O1",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Isrc",
+        "-o",
+        "nlz_test.exe",
+        "src/json.c",
+        "src/models.c",
+        "src/store.c",
+        "src/routes.c",
+        "tests/test.c"
+      ]
+    },
+    {
+      "name": "test",
+      "command": [
+        "cmd",
+        "/c",
+        "nlz_test.exe"
+      ]
+    },
+    {
+      "name": "clean",
+      "command": [
+        "python",
+        "-c",
+        "import os; [os.remove(p) for p in ('app.exe', 'nlz_test.exe') if os.path.exists(p)]"
+      ]
+    }
+  ]
+}

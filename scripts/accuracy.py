@@ -323,7 +323,7 @@ def main(argv=None) -> int:
             pass
     parser = argparse.ArgumentParser(description="准确性基准：确定性 / 门禁 / 溯源 / 拒错")
     parser.add_argument("--json", default=str(WORK / "report.json"))
-    parser.add_argument("--case", action="append", help="只跑指定案例（可多次）")
+    parser.add_argument("--case", action="append", help="只跑指定样例的确定性与溯源（拒错 16 例始终全跑）")
     args = parser.parse_args(argv)
 
     WORK.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,18 @@
+# node/http/sqlite：Node 24 标准库（node:http + 内置 node:sqlite）的零依赖待办服务
+包 node
+栈 node/http/sqlite
+用 crud-node@1
+实体 任务: id:int, title:str, done:bool=false
+槽 路由 = /todos
+槽 错误语言 = zh
+规则 title为空 -> 400 "标题不能为空"
+测试 POST /todos 带 title="买菜" 期望 201
+测试 POST /todos 带 title="" 期望 400
+测试 POST /todos 带 done=true 期望 422
+测试 GET /todos 期望 200
+测试 GET /todos/1 期望 200
+测试 GET /todos/999 期望 404
+测试 PATCH /todos/1 带 title="买牛奶" 期望 200
+测试 PATCH /todos/1 带 title="" 期望 400
+测试 DELETE /todos/1 期望 204
+测试 DELETE /todos/999 期望 404

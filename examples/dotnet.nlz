@@ -1,0 +1,17 @@
+# 一个待办服务：.NET 8 + System.Net.HttpListener（零 NuGet）。单实体、一条规则、九个验收用例
+包 dotnet
+栈 dotnet/http
+用 crud-dotnet@1
+实体 任务: id:int, title:str, done:bool=false
+槽 路由 = /todos
+槽 错误语言 = zh
+规则 title为空 -> 400 "标题不能为空"
+测试 POST /todos 带 title="买菜" 期望 201
+测试 GET /todos 期望 200
+测试 GET /todos/1 期望 200
+测试 POST /todos 带 title="" 期望 400
+测试 POST /todos 带 done=true 期望 422
+测试 PATCH /todos/1 带 title="买牛奶" 期望 200
+测试 PATCH /todos/1 带 title="" 期望 400
+测试 DELETE /todos/1 期望 204
+测试 DELETE /todos/999 期望 404

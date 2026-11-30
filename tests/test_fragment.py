@@ -151,3 +151,23 @@ def test_slots_json_describes_fragment(todo_spec, templates_root):
     assert item["fallback"] == "return None"
     assert item["delegated"] is True
     assert "options" not in item
+
+
+def test_fragment_cannot_call_format(templates_root):
+    """format 的 {} 字段能穿透 Attribute/Name 白名单，必须直接禁掉。"""
+    from nlz.expand import validate_fragment
+    from nlz.slots import SlotRequest
+
+    request = SlotRequest(
+        "校验片段",
+        "额外校验",
+        (),
+        None,
+        "fragment",
+        "return None",
+        4,
+        ("payload", "str", "len", "HTTPException"),
+    )
+    with pytest.raises(NlzError) as caught:
+        validate_fragment('raise HTTPException(400, "{0.__class__}".format(payload))', request, 7)
+    assert "format" in str(caught.value)

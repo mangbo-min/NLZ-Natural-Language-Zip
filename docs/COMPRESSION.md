@@ -68,7 +68,32 @@ C 才是要诚实面对的数字：大模型（写引擎 3293 行 + 模板 1147 
 
 所以对外宣传别只拿 B：B 衡量的是「模型工作量」，C 衡量的是「这套东西值不值」。
 
-## 5. 判断
+## 5. 多栈对照（2026-11-30，模板由子代理并行产出）
+
+同一形状的「单实体 + 1 规则 + 5~10 条测试」说明书，在不同栈的模板上真构建：
+
+| 栈 | 模板行数（.tpl） | 产物行 | 构建耗时 | 门禁 |
+| --- | ---: | ---: | ---: | --- |
+| `py/fastapi/sqlite` | 213 | 239 | 1.2s | compile / pytest / ruff |
+| `py/flask/sqlite` | 253 | 319 | 1.27s | compile / pytest / ruff |
+| `node/http/sqlite` | 420 | 499 | 1.01s | node --check ×N / node --test |
+| `ts/node` | 436 | 502 | 0.75s | tsc type / tsc build / node --test |
+| `rust/std` | 852 | 919 | 1.91s | cargo test --offline / cargo clean |
+| `go/net-http` | 527 | 607 | 1.47s（冷缓存首跑 19.7s） | go test / go vet |
+| `java/httpserver` | 993 | 1054 | 1.13s | javac / ApiTest / clean |
+| `dotnet/http` | 598 | 635 | 1.89s | dotnet build / --test / clean |
+| `c/socket` | 2007 | 2052 | 2.57s | gcc ×2 / test / clean |
+| `cpp/socket` | 1332 | 1364 | 5.78s | g++ ×2 / test / clean |
+| `ts/canvas` | 716 | 739 | 1.13s | tsc ×2 / node --test |
+
+合计模板 **8347 行**，覆盖 Python（两框架）/ Node / TS / Rust / Go / Java / .NET / C / C++ + 画布栈。
+每个产物都 `audit` 100% 可追溯、模板固定行 0；每栈一个 `scripts/accept_*.sh`，
+`scripts/accept_stacks.sh` 汇总跑全部验收。
+
+- 模板行数是**一次性成本**；产物行数差异来自各语言样板量（C 手写 JSON+HTTP 解析最多）。
+- Go 的 19.7s 是首次空构建缓存的一次性成本，之后稳定在 1.5s 内；其余栈门禁都在 6 秒内。
+
+## 6. 判断
 
 **可行性：成立。** 7 个样例、两套栈、多实体、片段槽、宏引用，全部真跑过门禁；
 产物零手写行，任意行可经 `map.json` 追溯（`nlz audit` 实测 100%）。

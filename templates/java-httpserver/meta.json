@@ -1,0 +1,113 @@
+{
+  "stack": "java/httpserver",
+  "macro": {
+    "name": "crud-java",
+    "version": 1
+  },
+  "slots": {
+    "路由": {
+      "question": "接口路由前缀用哪个？",
+      "default": "/tasks",
+      "options": [
+        {
+          "letter": "A",
+          "value": "/tasks",
+          "label": "任务（/tasks）",
+          "when": "实体是任务/待办"
+        },
+        {
+          "letter": "B",
+          "value": "/todos",
+          "label": "待办（/todos）",
+          "when": "偏口语的待办清单"
+        },
+        {
+          "letter": "C",
+          "value": "/items",
+          "label": "条目（/items）",
+          "when": "泛化的条目资源"
+        }
+      ]
+    },
+    "错误语言": {
+      "question": "错误消息用哪种语言？",
+      "default": "zh",
+      "options": [
+        {
+          "letter": "A",
+          "value": "zh",
+          "label": "中文",
+          "when": "调用方是中文使用者"
+        },
+        {
+          "letter": "B",
+          "value": "en",
+          "label": "英文",
+          "when": "接口面向英文调用方"
+        }
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "from": "Json.java.tpl",
+      "to": "src/nlz/Json.java"
+    },
+    {
+      "from": "Models.java.tpl",
+      "to": "src/nlz/Models.java"
+    },
+    {
+      "from": "Store.java.tpl",
+      "to": "src/nlz/Store.java"
+    },
+    {
+      "from": "Routes.java.tpl",
+      "to": "src/nlz/Routes.java"
+    },
+    {
+      "from": "Main.java.tpl",
+      "to": "src/nlz/Main.java"
+    },
+    {
+      "from": "ApiTest.java.tpl",
+      "to": "src/nlz/ApiTest.java"
+    }
+  ],
+  "gates": [
+    {
+      "name": "compile",
+      "command": [
+        "javac",
+        "-encoding",
+        "UTF-8",
+        "-d",
+        "out",
+        "src/nlz/Json.java",
+        "src/nlz/Models.java",
+        "src/nlz/Store.java",
+        "src/nlz/Routes.java",
+        "src/nlz/Main.java",
+        "src/nlz/ApiTest.java"
+      ]
+    },
+    {
+      "name": "test",
+      "command": [
+        "java",
+        "-Dstdout.encoding=UTF-8",
+        "-cp",
+        "out",
+        "nlz.ApiTest"
+      ]
+    },
+    {
+      "name": "clean",
+      "command": [
+        "python",
+        "-c",
+        "import shutil;shutil.rmtree('out',ignore_errors=True)"
+      ]
+    }
+  ]
+}

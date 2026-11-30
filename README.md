@@ -106,9 +106,24 @@ src/nlz/            parse 八条语句 · expand 槽位/占位符/片段/多实�
                     lock 模板锁 · slots 决策协议 · tasks 输入编译器 · mapfile explain · __main__ CLI
 templates/
   py-fastapi/       meta.json + 7 个 .tpl（FastAPI + sqlite + pytest，门禁 compile/pytest/ruff）
-  ts-canvas/        meta.json + 模板（ts/canvas，门禁 tsc type/build + node --test）
+  py-flask/         Flask + sqlite3（门禁 compile/pytest/ruff，缺必填字段 422 与 py 栈一致）
+  node-http/        Node 24 标准库 http + node:sqlite（零依赖，门禁 node --check + node --test）
+  ts-node/          TypeScript + node:http（零依赖，门禁 tsc type/build + node --test）
+  rust-std/         Rust 标准库（零 crate，门禁 cargo test --offline + cargo clean）
+  go-nethttp/       Go 标准库 net/http（门禁 go test + go vet）
+  java-httpserver/  JDK 内置 HttpServer（无 Maven/JUnit，门禁 javac + 自测 main）
+  dotnet-http/      C# + .NET 8 HttpListener（零 NuGet，门禁 dotnet build + --test）
+  c-socket/         C11 + WinSock2（门禁 gcc 编译 + 自测 + clean）
+  cpp-socket/       C++17 + WinSock2（门禁 g++ 编译 + 自测 + clean）
+  ts-canvas/        ts/canvas 画布应用（门禁 tsc type/build + node --test）
 examples/
   todo.nlz          最小可 build 样例（一个 ? 槽 + decisions.json）
+  flask.nlz / node.nlz / tsnode.nlz / rust.nlz   各栈单实体样例
+  flask-multi / node-multi / tsnode-multi / rust-multi / go-multi / java-multi /
+  dotnet-multi / c-multi / cpp-multi.nlz        各栈两实体样例
+
+> 第二批栈（Go/Java/.NET/C/C++）的工具链装在 `D:/tools`，验收脚本会自动补 PATH；
+> 直接 `python -m nlz build` 前需自行 export（见 `docs/TEMPLATE-AUTHORING.md` 第 7 节）。
   shop.nlz          多实体样例：商品 + 订单，各自路由/规则/测试
   fragment.nlz      片段槽样例：模型写一段校验函数体，由门禁裁决
   tetris.nlz        ts/canvas 样例（无实体，只有槽）
@@ -120,7 +135,7 @@ docs/ACCURACY.md         准确性基准：确定性 7/7、溯源 100%、拒错 
 docs/MODEL-FILLER.md  小模型只回选项字母的 filler 用法
 tests/              仓库测试（parse/build/lock/slots/map/examples/ts 栈）
 dsh-plugin/         DSH 工具壳：nlz_check / nlz_build / nlz_tasks / nlz_explain（见 docs/DSH-PLUGIN.md）
-scripts/            accept*.sh、accuracy.py（准确性基准）、scale.py（体量曲线）、measure.py、fill_with_model.py、fill_fragment.py
+scripts/            accept*.sh（每栈一套，accept_stacks.sh 汇总）、accuracy.py、scale.py、steps.py（构建逐段计时）、llm_time.py / llm_speed.py（模型侧）、measure.py、fill_with_model.py、fill_fragment.py
 templates.lock      模板哈希锁
 ```
 

@@ -43,6 +43,7 @@ def get_{{ident}}(item_id: int) -> dict:
 
 
 @router_{{ident}}.patch("{{route}}/{item_id}")
+@router_{{ident}}.put("{{route}}/{item_id}")
 def update_{{ident}}(item_id: int, body: models.{{ident}}In) -> dict:
     payload = body.model_dump(exclude_unset=True)
     _check_{{ident}}(payload)

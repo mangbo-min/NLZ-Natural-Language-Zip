@@ -1,0 +1,100 @@
+{
+  "stack": "node/http/sqlite",
+  "macro": {"name": "crud-node", "version": 1},
+  "slots": {
+    "路由": {
+      "question": "接口路由前缀用哪个？",
+      "default": "/tasks",
+      "options": [
+        {
+          "letter": "A",
+          "value": "/tasks",
+          "label": "任务（/tasks）",
+          "when": "实体是任务/待办"
+        },
+        {
+          "letter": "B",
+          "value": "/todos",
+          "label": "待办（/todos）",
+          "when": "偏口语的待办清单"
+        },
+        {
+          "letter": "C",
+          "value": "/items",
+          "label": "条目（/items）",
+          "when": "泛化的条目资源"
+        }
+      ]
+    },
+    "错误语言": {
+      "question": "错误消息用哪种语言？",
+      "default": "zh",
+      "options": [
+        {
+          "letter": "A",
+          "value": "zh",
+          "label": "中文",
+          "when": "调用方是中文使用者"
+        },
+        {
+          "letter": "B",
+          "value": "en",
+          "label": "英文",
+          "when": "接口面向英文调用方"
+        }
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "from": "package.json.tpl",
+      "to": "package.json"
+    },
+    {
+      "from": "models.mjs.tpl",
+      "to": "src/models.mjs"
+    },
+    {
+      "from": "store.mjs.tpl",
+      "to": "src/store.mjs"
+    },
+    {
+      "from": "routes.mjs.tpl",
+      "to": "src/routes.mjs"
+    },
+    {
+      "from": "server.mjs.tpl",
+      "to": "src/server.mjs"
+    },
+    {
+      "from": "api.test.mjs.tpl",
+      "to": "tests/api.test.mjs"
+    }
+  ],
+  "gates": [
+    {
+      "name": "check-models",
+      "command": ["node", "--check", "src/models.mjs"]
+    },
+    {
+      "name": "check-store",
+      "command": ["node", "--check", "src/store.mjs"]
+    },
+    {
+      "name": "check-routes",
+      "command": ["node", "--check", "src/routes.mjs"]
+    },
+    {
+      "name": "check-server",
+      "command": ["node", "--check", "src/server.mjs"]
+    },
+    {
+      "name": "check-tests",
+      "command": ["node", "--check", "tests/api.test.mjs"]
+    },
+    {
+      "name": "test",
+      "command": ["node", "--test", "tests/api.test.mjs"]
+    }
+  ]
+}

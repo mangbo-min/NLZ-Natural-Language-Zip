@@ -1,0 +1,18 @@
+# 多实体：一个包里两个资源（商品 / 订单），各自路由、规则与验收，走同一套 ts/node 模板
+包 tsnodeshop
+栈 ts/node
+实体 商品: id:int, name:str, price:int=0, stock:int=3, featured:bool=true
+实体 订单: id:int, note:str, paid:bool=false
+路由 商品 = /products
+路由 订单 = /orders
+槽 错误语言 = zh
+规则 商品.name为空 -> 400 "商品名不能为空"
+规则 订单.note为空 -> 400 "备注不能为空"
+测试 商品 POST /products 带 name="" 期望 400
+测试 商品 POST /products 带 name="铅笔", price=3 期望 201
+测试 商品 GET /products 期望 200
+测试 商品 GET /products/999 期望 404
+测试 订单 POST /orders 带 note="" 期望 400
+测试 订单 POST /orders 带 note="尽快" 期望 201
+测试 订单 GET /orders 期望 200
+测试 订单 DELETE /orders/999 期望 404
