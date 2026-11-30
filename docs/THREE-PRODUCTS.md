@@ -64,8 +64,9 @@ nlz-archive info todo.nlzpkg
 
 包默认**不携带模板**：模板是客户端 codec，`templates.lock` 只是它的版本号。
 
-- 新增模板：写 `templates/<栈>/` → `nlz lock` → `git commit/push`；
+- 新增模板：写 `templates/<栈>/` → `nlz lock` → `git commit/push`（可用 `nlz templates new` 生成骨架）；
 - 其他人：`git pull`（+ 确认锁一致）后就能构建/解包；
+- 本机管理：`nlz templates list/verify/fingerprint/dups/install`，规范见 `docs/TEMPLATE-SPEC.md`；
 - 锁对不上：`E_LOCK`，不会静默生成「看起来差不多」的工程；
 - 自包含分发：`--embed-templates`，或未来 `nlz-templates` 版本包 + registry。
 
@@ -98,7 +99,7 @@ nlz audit --out out         # 逐行对账，必须 100%
 nlz explain src/routes.py:19 --out out
 ```
 
-- 11 个栈（Python×2 / Node / TS / Rust / Go / Java / .NET / C / C++ / canvas）；
+- 14 个栈（Python×2 / Node / TS / Rust / Go / Java / .NET / C / C++ / canvas + 三个共享库目标 C-DLL / C++-DLL / .NET classlib）；
 - 门禁真跑，失败不落盘；`map.json` 记录每行来源与文件 sha256；
 - 模板作者手册：`docs/TEMPLATE-AUTHORING.md`。
 

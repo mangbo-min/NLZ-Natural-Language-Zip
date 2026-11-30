@@ -201,6 +201,12 @@ def cmd_audit(args) -> int:
     return 0 if result.ok else 1
 
 
+def cmd_templates(args) -> int:
+    from .templates import main as templates_main
+
+    return templates_main(args.rest)
+
+
 def cmd_gui(args) -> int:
     from .gui import main as gui_main
 
@@ -281,6 +287,10 @@ def build_parser() -> argparse.ArgumentParser:
     gui.add_argument("--port", type=int, default=0, help="端口（0 = 随机）")
     gui.add_argument("--no-open", action="store_true", help="不自动打开浏览器")
     gui.set_defaults(func=cmd_gui)
+
+    templates_cmd = sub.add_parser("templates", help="模板清单 / 脚手架 / 校验 / 查重 / 从 git 安装")
+    templates_cmd.add_argument("rest", nargs=argparse.REMAINDER, help="见 nlz templates --help")
+    templates_cmd.set_defaults(func=cmd_templates)
     return parser
 
 

@@ -1,0 +1,23 @@
+# 多实体：商品 / 订单共用同一个类库 Handle 与同一份内存存储（同一套 dotnet/classlib 模板）
+包 dotnetlib_multi
+栈 dotnet/classlib
+用 crud-dotnet-classlib@1
+实体 商品: id:int, name:str, price:int=0, on_sale:bool=false
+实体 订单: id:int, note:str, paid:bool=false
+路由 商品 = /products
+路由 订单 = /orders
+槽 错误语言 = zh
+规则 商品.name为空 -> 400 "商品名不能为空"
+规则 订单.note为空 -> 400 "备注不能为空"
+测试 商品 POST /products 带 name="" 期望 400
+测试 商品 POST /products 带 name="铅笔", price=3 期望 201
+测试 商品 GET /products 期望 200
+测试 商品 GET /products/1 期望 200
+测试 商品 GET /products/999 期望 404
+测试 商品 POST /products 带 price=2 期望 422
+测试 订单 POST /orders 带 note="尽快" 期望 201
+测试 订单 POST /orders 带 note="" 期望 400
+测试 订单 POST /orders 带 paid=true 期望 422
+测试 订单 GET /orders 期望 200
+测试 订单 GET /orders/1 期望 200
+测试 订单 DELETE /orders/999 期望 404

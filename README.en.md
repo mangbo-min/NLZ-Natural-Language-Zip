@@ -5,7 +5,7 @@
 [![tests](https://github.com/mangbo-min/NLZ-Natural-Language-Zip/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/mangbo-min/NLZ-Natural-Language-Zip/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python ≥ 3.11](https://img.shields.io/badge/python-%E2%89%A53.11-blue.svg)](pyproject.toml)
-[![Stacks: 11](https://img.shields.io/badge/stacks-11-informational.svg)](#the-11-stacks)
+[![Stacks: 14](https://img.shields.io/badge/stacks-14-informational.svg)](#the-14-stacks)
 [![Open in Codespaces](https://img.shields.io/badge/Codespaces-Open-blue?logo=github)](https://codespaces.new/mangbo-min/NLZ-Natural-Language-Zip)
 
 **A ~12-line controlled-NL spec becomes a complete CRUD app — deterministically.**
@@ -129,7 +129,7 @@ The spec has eight statement kinds: `包` (package), `栈` (stack), `用` (macro
 `实体` (entity), `路由` (route), `槽` (slot), `规则` (rule), `测试` (test).
 Unknown syntax is rejected at the line where it occurs — there is no tolerant parsing.
 
-## The 11 stacks
+## The 14 stacks
 
 All rows were built and gated on the reference machine (Windows 10, Python 3.13).
 Template counts are `wc -l templates/*/*.tpl`; product lines and times are from
@@ -137,8 +137,8 @@ Template counts are `wc -l templates/*/*.tpl`; product lines and times are from
 
 | Stack | Template lines (`.tpl`) | Product lines | Build + gates |
 | --- | ---: | ---: | ---: |
-| `py/fastapi/sqlite` | 214 | 239 | 1.2s |
-| `py/flask/sqlite` | 254 | 319 | 1.27s |
+| `py/fastapi/sqlite` | 214 | 240 | 1.4s |
+| `py/flask/sqlite` | 254 | 320 | 1.5s |
 | `node/http/sqlite` | 420 | 499 | 1.01s |
 | `ts/node` | 436 | 502 | 0.75s |
 | `rust/std` | 852 | 919 | 1.91s |
@@ -147,15 +147,18 @@ Template counts are `wc -l templates/*/*.tpl`; product lines and times are from
 | `dotnet/http` | 598 | 635 | 1.89s |
 | `c/socket` | 2007 | 2052 | 2.57s |
 | `cpp/socket` | 1332 | 1364 | 5.78s |
+| `c/dll` | 1859 | 1904 | 1.88s |
+| `cpp/dll` | 1267 | 1308 | 3.20s |
+| `dotnet/classlib` | 546 | 584 | 2.93s |
 | `ts/canvas` | 716 | 739 | 1.13s |
-| **Total** | **8,349** | | |
+| **Total** | **12,021** | | |
 
 The gates are real: compile/pytest/ruff (Python), `node --check`/`node --test` (Node),
 `tsc` (TypeScript), `cargo test` (Rust), `go test`/`go vet`, `javac` + self-test,
 `dotnet build` + self-test, and `gcc`/`g++` compile + self-test.
 
 Each stack has an acceptance script; `bash scripts/accept_stacks.sh` runs all of them.
-On this machine it passed **13/13** suites (11 stacks plus multi-entity and fragment cases).
+On this machine it passed **16/16** suites (14 stacks plus multi-entity and fragment cases).
 
 ## Compression, honestly
 
@@ -163,7 +166,7 @@ For the todo example, 12 statement lines produce ~240 lines of source/config —
 by line count at the recorded measurement (`docs/COMPRESSION.md`). It excludes `map.json`
 and `manifest.json`; the audit below reports 264 lines including them.
 
-Template investment is 8,349 lines across 11 stacks; per-stack break-even is `T/(P−S)`
+Template investment is 12,021 lines across 14 stacks; per-stack break-even is `T/(P−S)`
 apps of the same shape — about **one app** here. That total is the whole 11-stack template investment.
 
 ## What the local model does (and does not)

@@ -24,7 +24,7 @@ A plain template engine gives you (1)+(2) but not (3)+(4). That is the whole poi
 | Input | OpenAPI document (verbose, schema-first) | ~12-line controlled spec |
 | Output checked by real toolchain | Usually not | Always: compile + tests + lint before writing |
 | Line-level provenance | No | Yes (`nlz explain src/routes.py:19`) |
-| Same spec across 11 stacks | No | Yes |
+| Same spec across 14 stacks | No | Yes |
 | Ecosystem / maturity | Huge | Young, CRUD-shaped |
 
 OpenAPI is the right tool when you already have a schema contract; NLZ is for "I want to
@@ -77,7 +77,7 @@ See [SECURITY.md](../SECURITY.md).
 
 It is. The realistic math: one stack's templates are 253–2007 lines, and a spec that produces
 ~240 lines saves ~228 lines of hand-written code per app. So a stack pays for itself after about
-one app of that shape; the whole tool (engine + 11 stacks ≈ 11.6k lines) after ~50 typical apps,
+one app of that shape; the whole tool (engine + 14 stacks ≈ 15.3k lines) after ~50 typical apps,
 or one big app (a 120-entity spec generates ~10.6k lines).
 
 If you only ever ship Python, install only Python — the other templates cost you nothing at
@@ -96,6 +96,8 @@ No. A stack only needs its own toolchain:
 | `java/httpserver` | JDK ≥ 17 |
 | `dotnet/http` | .NET SDK 8 |
 | `c/socket`, `cpp/socket` | MinGW gcc/g++ (Windows; WinSock2) |
+| `c/dll`, `cpp/dll` | MinGW gcc/g++ (Windows; exports `nlz_handle`, host loads it) |
+| `dotnet/classlib` | .NET SDK 8 (library `Api.Handle` + console host) |
 
 CI runs on Windows with Python/Node/JDK/.NET/Go/Rust and skips stacks whose toolchain is absent.
 

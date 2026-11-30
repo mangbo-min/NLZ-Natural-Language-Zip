@@ -4,7 +4,7 @@
 
 [![tests](https://github.com/mangbo-min/NLZ-Natural-Language-Zip/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/mangbo-min/NLZ-Natural-Language-Zip/actions/workflows/tests.yml)
 [![license](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![stacks](https://img.shields.io/badge/stacks-11-informational.svg)](docs/GRAMMAR.md)
+[![stacks](https://img.shields.io/badge/stacks-14-informational.svg)](docs/GRAMMAR.md)
 [![Open in Codespaces](https://img.shields.io/badge/Codespaces-Open-blue?logo=github)](https://codespaces.new/mangbo-min/NLZ-Natural-Language-Zip)
 
 一句话：**受控自然语言说明书 → 确定性展开成完整工程 → 门禁裁决 → 失败不落盘**。
@@ -181,12 +181,16 @@ templates/
   dotnet-http/      C# + .NET 8 HttpListener（零 NuGet，门禁 dotnet build + --test）
   c-socket/         C11 + WinSock2（门禁 gcc 编译 + 自测 + clean）
   cpp-socket/       C++17 + WinSock2（门禁 g++ 编译 + 自测 + clean）
+  c-dll/            C11 共享库：导出 nlz_handle，宿主 LoadLibrary 验收（门禁 gcc -shared + host + clean）
+  cpp-dll/          C++17 共享库：extern "C" 导出，C 宿主真加载（门禁 g++ -shared + host + clean）
+  dotnet-classlib/  C# 类库：App.dll 公开 Api.Handle，console 宿主断言（零 NuGet）
   ts-canvas/        ts/canvas 画布应用（门禁 tsc type/build + node --test）
 examples/
   todo.nlz          最小可 build 样例（一个 ? 槽 + decisions.json）
   flask.nlz / node.nlz / tsnode.nlz / rust.nlz   各栈单实体样例
   flask-multi / node-multi / tsnode-multi / rust-multi / go-multi / java-multi /
   dotnet-multi / c-multi / cpp-multi.nlz        各栈两实体样例
+  cdll / cppdll / dotnetlib.nlz（+ -multi）     DLL/类库栈样例
 
 > 第二批栈（Go/Java/.NET/C/C++）的工具链装在 `D:/tools`，验收脚本会自动补 PATH；
 > 直接 `python -m nlz build` 前需自行 export（见 `docs/TEMPLATE-AUTHORING.md` 第 7 节）。
@@ -204,6 +208,7 @@ docs/COMPRESSION.md      压缩/解压实测：19–22×、边际成本、模型
 docs/ACCURACY.md         准确性基准：确定性 7/7、溯源 100%、拒错 16/16、片段 2/12→9/12、120 实体 11.4s
 docs/COMPARISON.md       与 Copilot/Cursor/v0/OpenAPI Generator/低代码的诚实对比
 docs/TEMPLATE-AUTHORING.md  模板作者手册（契约、验收线、工具链）
+docs/TEMPLATE-SPEC.md   模板规范（生成机制、meta.json 契约、版本/锁/分发、查重）
 docs/demo.svg            终端演示（真实输出渲染，CSS 逐行动画）
 docs/launch/             发布文案：Show HN / Reddit / V2EX / 掘金 / 知乎
 docs/PUBLISHING.md       PyPI Trusted Publishing 发布流程

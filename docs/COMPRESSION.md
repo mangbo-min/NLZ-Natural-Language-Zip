@@ -56,7 +56,7 @@
 | --- | --- | --- | ---: | --- |
 | **A 说明书 → 产物** | 产物 240 行 | 说明书 12 行 | **20.0×** | 工作流口径，第 1 节用的就是这个 |
 | **B 模型输出 → 产物** | 产物 6112 字符 | 片段输出 121 字符 | **50.5×** | 只算模型真吐出来的字；字母槽更夸张（1–2 token） |
-| **C 含一次性投入的摊薄** | 每应用省 228 行 | 引擎 3293 + 模板 8349 = 11642 行 | **≈51 个应用回本** | 工程口径，判断「值不值得用」 |
+| **C 含一次性投入的摊薄** | 每应用省 228 行 | 引擎 3293 + 模板 12021 = 15314 行 | **≈67 个应用回本** | 工程口径，判断「值不值得用」 |
 
 B 为什么不是 1000×：todo 这类应用模型只回 1 个字母（约 1 token），产物 240 行——
 按 token 算确实是「1 → 240」，但这是**杠杆**数字：代码早在模板里写好了，模型只是按了开关。
@@ -83,10 +83,13 @@ C 才是要诚实面对的数字：大模型（写引擎 3293 行 + 模板 1147 
 | `java/httpserver` | 993 | 1054 | 1.13s | javac / ApiTest / clean |
 | `dotnet/http` | 598 | 635 | 1.89s | dotnet build / --test / clean |
 | `c/socket` | 2007 | 2052 | 2.57s | gcc ×2 / test / clean |
+| `c/dll` | 1859 | 1904 | 1.88s | gcc -shared / host 真加载 / clean |
+| `cpp/dll` | 1267 | 1308 | 3.20s | g++ -shared / host 真加载 / clean |
+| `dotnet/classlib` | 546 | 584 | 2.93s | dotnet build ×2 / host --test / clean |
 | `cpp/socket` | 1332 | 1364 | 5.78s | g++ ×2 / test / clean |
 | `ts/canvas` | 716 | 739 | 1.13s | tsc ×2 / node --test |
 
-合计模板 **8349 行**，覆盖 Python（两框架）/ Node / TS / Rust / Go / Java / .NET / C / C++ + 画布栈。
+合计模板 **12021 行**，覆盖 Python（两框架）/ Node / TS / Rust / Go / Java / .NET / C / C++ + 画布栈。
 每个产物都 `audit` 100% 可追溯、模板固定行 0；每栈一个 `scripts/accept_*.sh`，
 `scripts/accept_stacks.sh` 汇总跑全部验收。
 

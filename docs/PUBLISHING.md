@@ -24,7 +24,7 @@
 # 1) 改版本号（pyproject.toml 的 version）
 # 2) 跑一遍本地验证
 python -m pytest -q                 # 258 passed
-bash scripts/accept_stacks.sh       # 13 套验收
+bash scripts/accept_stacks.sh       # 16 套验收
 
 # 3) 打 tag 并推送（tag 必须 v 开头，workflow 只认 v*）
 git tag v0.3.0

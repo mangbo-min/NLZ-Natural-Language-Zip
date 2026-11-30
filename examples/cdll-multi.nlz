@@ -1,0 +1,22 @@
+# 多实体：一个包两个资源（商品 / 订单），各自路由、规则与验收；同一套 c/dll 动态库模板
+包 cdll_multi
+栈 c/dll
+用 crud-c-dll@1
+实体 商品: id:int, name:str, price:int=0, on_sale:bool=false
+实体 订单: id:int, note:str, user:str, paid:bool=false
+路由 商品 = /products
+路由 订单 = /orders
+规则 商品.name为空 -> 400 "商品名不能为空"
+规则 订单.note为空 -> 422 "备注不能为空"
+测试 商品 POST /products 带 name="" 期望 400
+测试 商品 POST /products 带 name="铅笔", price=3 期望 201
+测试 商品 POST /products 带 on_sale=true 期望 422
+测试 商品 GET /products 期望 200
+测试 商品 GET /products/1 期望 200
+测试 商品 GET /products/999 期望 404
+测试 商品 DELETE /products/1 期望 204
+测试 订单 POST /orders 带 note="", user="张三" 期望 422
+测试 订单 POST /orders 带 note="尽快", user="李四" 期望 201
+测试 订单 GET /orders/1 期望 200
+测试 订单 DELETE /orders/1 期望 204
+测试 订单 GET /orders/999 期望 404

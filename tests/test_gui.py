@@ -114,6 +114,17 @@ def test_run_check_build_audit_explain(gui):
     assert status == 400
 
 
+def test_slots_endpoint(gui):
+    base, _ = gui
+    status, body = _get(base, "/api/slots?spec=todo.nlz")
+    assert status == 200
+    data = json.loads(body.decode("utf-8"))
+    slots = {item["slot"]: item for item in data["requests"]}
+    assert "路由" in slots
+    assert slots["路由"]["type"] == "choice"
+    assert slots["路由"]["options"]
+
+
 def test_rm_output_directory(gui):
     base, workdir = gui
     (workdir / "junk").mkdir()

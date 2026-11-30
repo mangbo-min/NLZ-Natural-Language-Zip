@@ -1,0 +1,135 @@
+{
+  "stack": "dotnet/classlib",
+  "macro": {
+    "name": "crud-dotnet-classlib",
+    "version": 1
+  },
+  "slots": {
+    "路由": {
+      "question": "接口路由前缀用哪个？",
+      "default": "/tasks",
+      "options": [
+        {
+          "letter": "A",
+          "value": "/tasks",
+          "label": "任务（/tasks）",
+          "when": "实体是任务/待办"
+        },
+        {
+          "letter": "B",
+          "value": "/todos",
+          "label": "待办（/todos）",
+          "when": "偏口语的待办清单"
+        },
+        {
+          "letter": "C",
+          "value": "/items",
+          "label": "条目（/items）",
+          "when": "泛化的条目资源"
+        }
+      ]
+    },
+    "错误语言": {
+      "question": "错误消息用哪种语言？",
+      "default": "zh",
+      "options": [
+        {
+          "letter": "A",
+          "value": "zh",
+          "label": "中文",
+          "when": "调用方是中文使用者"
+        },
+        {
+          "letter": "B",
+          "value": "en",
+          "label": "英文",
+          "when": "接口面向英文调用方"
+        }
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "from": "Nlz.csproj.tpl",
+      "to": "Nlz.csproj"
+    },
+    {
+      "from": "NuGet.config.tpl",
+      "to": "NuGet.config"
+    },
+    {
+      "from": "Models.cs.tpl",
+      "to": "Models.cs"
+    },
+    {
+      "from": "Json.cs.tpl",
+      "to": "Json.cs"
+    },
+    {
+      "from": "Store.cs.tpl",
+      "to": "Store.cs"
+    },
+    {
+      "from": "Routes.cs.tpl",
+      "to": "Routes.cs"
+    },
+    {
+      "from": "Host.csproj.tpl",
+      "to": "tests/Host.csproj"
+    },
+    {
+      "from": "Host.cs.tpl",
+      "to": "tests/Program.cs"
+    }
+  ],
+  "gates": [
+    {
+      "name": "build-lib",
+      "command": [
+        "dotnet",
+        "build",
+        "Nlz.csproj",
+        "--nologo",
+        "-v",
+        "q"
+      ]
+    },
+    {
+      "name": "build-host",
+      "command": [
+        "dotnet",
+        "build",
+        "tests/Host.csproj",
+        "--nologo",
+        "-v",
+        "q"
+      ]
+    },
+    {
+      "name": "test",
+      "command": [
+        "dotnet",
+        "exec",
+        "tests/bin/Debug/net8.0/Host.dll",
+        "--test"
+      ]
+    },
+    {
+      "name": "clean",
+      "command": [
+        "dotnet",
+        "msbuild",
+        "Nlz.csproj",
+        "-t:NlzClean",
+        "-v:q",
+        "-nologo"
+      ]
+    }
+  ],
+  "build_outputs": [
+    "bin/**",
+    "obj/**",
+    "tests/bin/**",
+    "tests/obj/**"
+  ]
+}

@@ -5,8 +5,12 @@
 set -u
 cd "$(dirname "$0")/.." || exit 1
 PY=${PYTHON:-python}
-PORT=${PORT:-8931}
+PORT=${PORT:-$(${PY:-python} -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()' 2>/dev/null)}
+[ -n "$PORT" ] || { echo "FAIL: 拿不到空闲端口"; exit 1; }
 fail() { echo "FAIL: $*"; exit 1; }
+server=""
+cleanup() { [ -n "$server" ] && kill "$server" 2>/dev/null; }
+trap cleanup EXIT
 
 rm -rf .tmp/tsnode-a .tmp/tsnode-b .tmp/tsnode-multi
 mkdir -p .tmp
@@ -103,7 +107,7 @@ if command -v curl >/dev/null 2>&1; then
     server=$!
     ready=""
     for _ in $(seq 1 50); do
-        if curl -s -o /dev/null --max-time 1 "http://127.0.0.1:$PORT/tasks"; then
+        if [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 1 "http://127.0.0.1:$PORT/tasks")" = "200" ]; then
             ready=1
             break
         fi

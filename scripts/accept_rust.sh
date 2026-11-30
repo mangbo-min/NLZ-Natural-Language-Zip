@@ -5,7 +5,8 @@
 set -u
 cd "$(dirname "$0")/.." || exit 1
 PY=${PYTHON:-python}
-PORT=${PORT:-8797}
+PORT=${PORT:-$(${PY:-python} -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()' 2>/dev/null)}
+[ -n "$PORT" ] || { echo "FAIL: 拿不到空闲端口"; exit 1; }
 fail() { echo "FAIL: $*"; exit 1; }
 nlz() { PYTHONPATH="src${PYTHONPATH:+:$PYTHONPATH}" "$PY" -m nlz "$@"; }
 

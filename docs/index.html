@@ -439,7 +439,7 @@
       </div>
 
       <ul class="stats" aria-label="Project at a glance">
-        <li><strong>11</strong><span>build targets</span></li>
+        <li><strong>14</strong><span>build targets</span></li>
         <li><strong>7/7</strong><span>deterministic rebuilds</span></li>
         <li><strong>100%</strong><span>traceable lines</span></li>
         <li><strong>16/16</strong><span>bad inputs rejected</span></li>
@@ -507,7 +507,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>
           </div>
           <h3>One spec, eleven stacks</h3>
-          <p>Python (FastAPI and Flask), Node, TypeScript, Rust, Go, Java, .NET, C, C++ and a canvas app. 8,349 template lines, written once and hash-locked. The output size changes with language boilerplate; the spec does not.</p>
+          <p>Python (FastAPI and Flask), Node, TypeScript, Rust, Go, Java, .NET, C, C++ and a canvas app. 12,021 template lines, written once and hash-locked. The output size changes with language boilerplate; the spec does not.</p>
           <p class="card-src"><a href="https://github.com/mangbo-min/NLZ-Natural-Language-Zip/blob/main/docs/COMPRESSION.md">COMPRESSION.md §5 ↗</a></p>
         </article>
 
@@ -626,6 +626,24 @@
               <td class="num" data-label="Build">5.78s</td>
             </tr>
             <tr>
+              <th scope="row">C11 · DLL export</th>
+              <td class="num" data-label="Template lines">1859</td>
+              <td class="num" data-label="Output lines">1904</td>
+              <td class="num" data-label="Build">1.88s</td>
+            </tr>
+            <tr>
+              <th scope="row">C++17 · DLL export</th>
+              <td class="num" data-label="Template lines">1267</td>
+              <td class="num" data-label="Output lines">1308</td>
+              <td class="num" data-label="Build">3.20s</td>
+            </tr>
+            <tr>
+              <th scope="row">C# · class library</th>
+              <td class="num" data-label="Template lines">546</td>
+              <td class="num" data-label="Output lines">584</td>
+              <td class="num" data-label="Build">2.93s</td>
+            </tr>
+            <tr>
               <th scope="row">TypeScript · canvas</th>
               <td class="num" data-label="Template lines">716</td>
               <td class="num" data-label="Output lines">739</td>
@@ -634,7 +652,7 @@
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="4">11 stacks · 8,349 template lines total (one-time) · every product audited at 100% traceability</td>
+              <td colspan="4">14 stacks · 12,021 template lines total (one-time) · every product audited at 100% traceability</td>
             </tr>
           </tfoot>
         </table>

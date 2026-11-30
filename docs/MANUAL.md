@@ -157,7 +157,18 @@ nlz-archive unpack todo.nlzpkg -o out
    - 要么用 `--embed-templates` 的自包含包。
 
 版本化建议：给模板打 tag（如 `templates-0.3.0`），并在 README/发布说明里写清
-「本版模板锁 hash」。未来的 registry（`nlz templates install <git>@<rev>`）会把这步自动化。
+「本版模板锁 hash」。常用命令：
+
+```bash
+nlz templates new templates/x-stack --stack x/stack --name demo   # 生成空骨架
+nlz templates list                  # 装了哪些栈、锁状态、指纹
+nlz templates verify                # 与 templates.lock 的差异
+nlz templates fingerprint --json    # 记录指纹
+nlz templates dups --threshold 0.3  # 跨栈查重（模板多了防复制粘贴）
+nlz templates install <git-url>@<rev> --only <目录名>  # 从 git 装模板
+```
+
+规范细节（meta.json 契约、生成机制、查重口径、验收线）见 [TEMPLATE-SPEC.md](TEMPLATE-SPEC.md)。
 
 ---
 

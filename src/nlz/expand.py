@@ -35,6 +35,10 @@ STACKS = {
     "dotnet/http": "dotnet-http",
     "c/socket": "c-socket",
     "cpp/socket": "cpp-socket",
+    # 共享库 / DLL 目标（导出 handle，由宿主加载）
+    "c/dll": "c-dll",
+    "cpp/dll": "cpp-dll",
+    "dotnet/classlib": "dotnet-classlib",
 }
 PY_TYPES = {"int": "int", "str": "str", "bool": "bool", "float": "float"}
 DEFAULT_LITERALS = {"true": "True", "false": "False"}

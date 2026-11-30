@@ -1,0 +1,17 @@
+# 一个待办服务，产物是宿主可动态加载的 DLL：一个实体、一条规则、九条验收用例
+包 cdll
+栈 c/dll
+用 crud-c-dll@1
+槽 路由 = /tasks
+槽 错误语言 = zh
+实体 任务: id:int, title:str, done:bool=false
+规则 title为空 -> 400 "标题不能为空"
+测试 POST /tasks 带 title="买菜" 期望 201
+测试 POST /tasks 带 title="" 期望 400
+测试 POST /tasks 带 done=true 期望 422
+测试 GET /tasks 期望 200
+测试 GET /tasks/1 期望 200
+测试 GET /tasks/999 期望 404
+测试 PATCH /tasks/1 带 title="" 期望 400
+测试 DELETE /tasks/999 期望 404
+测试 DELETE /tasks/1 期望 204

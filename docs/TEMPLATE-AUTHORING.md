@@ -129,6 +129,9 @@ Python 栈继续用 `{{type}}` `{{default}}` `{{sample}}` `{{body}}` `{{kwargs}}
 
 ## 5. 验收线（必须全绿才算完成）
 
+> 规范细节（meta.json 契约、生成机制、版本/锁/分发、查重）见 [TEMPLATE-SPEC.md](TEMPLATE-SPEC.md)。
+> 可用 `nlz templates new` 生成空骨架，`nlz templates verify/dups` 自检。
+
 ```bash
 # 1) 新栈登记后重锁（模板变了就要锁）
 python -m nlz lock

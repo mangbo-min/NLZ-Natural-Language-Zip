@@ -48,6 +48,9 @@ CASES = [
     ("dotnet.nlz", "Routes.cs", "dotnet"),
     ("c.nlz", "src/routes.c", "gcc"),
     ("cpp.nlz", "src/routes.cpp", "g++"),
+    ("cdll.nlz", "src/dll.c", "gcc"),
+    ("cppdll.nlz", "src/dll.cpp", "g++"),
+    ("dotnetlib.nlz", "Routes.cs", "dotnet"),
 ]
 
 

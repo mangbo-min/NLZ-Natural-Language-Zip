@@ -24,6 +24,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from .errors import NlzError
+from .expand import read_meta, resolve
+from .parse import parse
+from .paths import templates_root
+from .slots import requests_for, requests_json
+
 ALLOWED = ("check", "slots", "lock", "build", "audit", "explain")
 MAX_BODY = 2 * 1024 * 1024
 
@@ -58,6 +64,17 @@ textarea{flex:1;resize:none;border:0;outline:0;background:#0a111b;color:#d7e3f2;
      white-space:pre-wrap;font-size:12.5px}
 .ok{color:#7ee787}.err{color:#f85149}.dim{color:#8b9db3}
 #status{margin-left:auto;color:#8b9db3}
+#slots-panel{position:fixed;inset:8vh 12vw;background:#0d1726;border:1px solid #2a3b52;border-radius:10px;
+  display:none;flex-direction:column;box-shadow:0 30px 80px rgba(0,0,0,.5);z-index:9}
+#slots-panel.on{display:flex}
+#slots-panel h2{margin:0;padding:10px 14px;border-bottom:1px solid #223349;font-size:13px;color:#7ee787}
+#slots-body{padding:12px 14px;overflow:auto;flex:1}
+.slot{border:1px solid #223349;border-radius:8px;padding:10px;margin-bottom:10px}
+.slot .q{color:#cfe3f7;margin-bottom:6px}
+.slot label{display:block;padding:3px 0;cursor:pointer;color:#b8c7d9}
+.slot textarea{width:100%;height:90px;resize:vertical;background:#0a111b;color:#d7e3f2;border:1px solid #2a3b52;
+  border-radius:6px;padding:6px;font:13px Consolas,monospace}
+#slots-actions{padding:10px 14px;border-top:1px solid #223349;display:flex;gap:8px;justify-content:flex-end}
 </style></head><body>
 <aside>
   <h1>NLZ 工作台</h1>
@@ -71,7 +88,7 @@ textarea{flex:1;resize:none;border:0;outline:0;background:#0a111b;color:#d7e3f2;
 <main>
   <header>
     <button class="primary" onclick="run('check')">check</button>
-    <button onclick="run('slots')">slots</button>
+    <button onclick="openSlots()">槽位面板</button>
     <button onclick="run('lock')">lock</button>
     <input type="text" id="outdir" value="out" title="build 输出目录（必须不存在）">
     <button class="primary" onclick="run('build')">build</button>
@@ -89,6 +106,14 @@ textarea{flex:1;resize:none;border:0;outline:0;background:#0a111b;color:#d7e3f2;
   </div>
   <div id="out">就绪。选一个说明书，或点「＋ 新说明书」。</div>
 </main>
+<div id="slots-panel" role="dialog" aria-label="槽位面板">
+  <h2>槽位面板 <span class="dim" id="slots-name"></span></h2>
+  <div id="slots-body"></div>
+  <div id="slots-actions">
+    <button onclick="closeSlots()">取消</button>
+    <button class="primary" onclick="writeDecisions()">写入决策文件</button>
+  </div>
+</div>
 <script>
 const $ = (id) => document.getElementById(id);
 let current = null; // {spec: path, decisions: path|null}
@@ -207,6 +232,65 @@ function newSpec() {
     .catch((error) => log(String(error.message || error), "err"));
 }
 
+let slotsData = null;
+
+async function openSlots() {
+  if (!current) { log("先选一个说明书", "err"); return; }
+  try {
+    const data = await api("/api/slots?spec=" + encodeURIComponent(current.spec));
+    slotsData = data.requests || [];
+    const body = $("slots-body"); body.textContent = "";
+    $("slots-name").textContent = current.spec;
+    if (!slotsData.length) { body.textContent = "这份说明书没有声明槽位。"; }
+    for (const request of slotsData) {
+      const box = document.createElement("div"); box.className = "slot";
+      const q = document.createElement("div"); q.className = "q";
+      q.textContent = request.slot + "：" + (request.question || "");
+      box.appendChild(q);
+      if (request.type === "fragment") {
+        const area = document.createElement("textarea");
+        area.dataset.slot = request.slot; area.dataset.kind = "fragment";
+        area.placeholder = "函数体，最多 " + (request.max_lines || 4) + " 行";
+        area.value = request.fallback || "";
+        box.appendChild(area);
+      } else {
+        for (const option of request.options || []) {
+          const label = document.createElement("label");
+          const radio = document.createElement("input");
+          radio.type = "radio"; radio.name = "slot-" + request.slot; radio.value = option.value;
+          radio.dataset.slot = request.slot; radio.dataset.kind = "choice";
+          if (option.value === request.default) radio.checked = true;
+          label.appendChild(radio);
+          label.appendChild(document.createTextNode(" " + option.letter + "  " + (option.label || option.value) + "  " + option.value));
+          box.appendChild(label);
+        }
+      }
+      body.appendChild(box);
+    }
+    $("slots-panel").classList.add("on");
+  } catch (error) { log(String(error.message || error), "err"); }
+}
+
+function closeSlots() { $("slots-panel").classList.remove("on"); }
+
+async function writeDecisions() {
+  if (!current) return;
+  const decisions = {};
+  for (const input of document.querySelectorAll("#slots-body [data-slot]")) {
+    if (input.dataset.kind === "choice" && input.checked) decisions[input.dataset.slot] = input.value;
+    if (input.dataset.kind === "fragment" && input.value.trim()) decisions[input.dataset.slot] = input.value;
+  }
+  const path = current.decisions || current.spec.replace(/\\.nlz$/, ".decisions.json");
+  try {
+    await saveFile(path, JSON.stringify(decisions, null, 2));
+    current.decisions = path;
+    $("dec-name").textContent = path;
+    $("decisions").value = JSON.stringify(decisions, null, 2);
+    closeSlots();
+    log("已写入决策 " + path, "ok");
+  } catch (error) { log(String(error.message || error), "err"); }
+}
+
 refresh().catch((error) => log(String(error.message || error), "err"));
 </script></body></html>
 """
@@ -301,6 +385,19 @@ class Handler(BaseHTTPRequestHandler):
                 files.append(rel.as_posix())
             self._json(200, {"workspace": str(self.workspace), "files": files[:200]})
             return
+        if parsed.path == "/api/slots":
+            rel = (parse_qs(parsed.query).get("spec") or [""])[0]
+            try:
+                path = _safe_path(self.workspace, rel)
+                spec = parse(path.read_text(encoding="utf-8-sig"), rel)
+                meta = read_meta(resolve(spec.stack, templates_root()))
+                delegated = {name for name, value in spec.slots.items() if value is None}
+                payload = {"requests": requests_json(requests_for(meta), delegated)}
+            except (ValueError, OSError, NlzError) as error:
+                self._json(400, {"error": str(error)})
+                return
+            self._json(200, payload)
+            return
         if parsed.path == "/api/file":
             rel = (parse_qs(parsed.query).get("path") or [""])[0]
             try:
@@ -327,6 +424,19 @@ class Handler(BaseHTTPRequestHandler):
             payload = self._body()
         except (ValueError, json.JSONDecodeError) as error:
             self._json(400, {"error": f"请求体不合法：{error}"})
+            return
+        if parsed.path == "/api/slots":
+            rel = (parse_qs(parsed.query).get("spec") or [""])[0]
+            try:
+                path = _safe_path(self.workspace, rel)
+                spec = parse(path.read_text(encoding="utf-8-sig"), rel)
+                meta = read_meta(resolve(spec.stack, templates_root()))
+                delegated = {name for name, value in spec.slots.items() if value is None}
+                payload = {"requests": requests_json(requests_for(meta), delegated)}
+            except (ValueError, OSError, NlzError) as error:
+                self._json(400, {"error": str(error)})
+                return
+            self._json(200, payload)
             return
         if parsed.path == "/api/file":
             try:

@@ -7,6 +7,9 @@ All notable changes to this project. Format loosely follows Keep a Changelog; ve
 
 ### Added
 
+- **Template management (`nlz templates`)**: `list`, `new` scaffold, `verify` (lock drift),
+  `fingerprint`, `dups` (cross-stack shingle similarity + identical files), `install` from git.
+  The contract is documented in `docs/TEMPLATE-SPEC.md`.
 - **Local web workbench (`nlz gui`)**: zero-dependency stdlib server bound to 127.0.0.1, edit
   spec/decisions and run `check/slots/lock/build/audit/explain` from the browser.
 - **Learning manual (`docs/MANUAL.md`)**: 10-minute walkthrough, slots, multi-entity, audit,
@@ -14,9 +17,9 @@ All notable changes to this project. Format loosely follows Keep a Changelog; ve
 - **Program zip (`nlz-archive`)**: `pack` / `unpack` / `verify` / `info`; a `.nlzpkg`
   carries the spec, decisions, template lock (and optionally templates) and rebuilds the
   project byte-identically. todo: 498 B of intent → 6,939 B of code (13.9×).
-- **11 stacks**, all gated on a real toolchain: `py/fastapi/sqlite`, `py/flask/sqlite`,
+- **14 stacks**, all gated on a real toolchain: `py/fastapi/sqlite`, `py/flask/sqlite`,
   `node/http/sqlite`, `ts/node`, `rust/std`, `go/net-http`, `java/httpserver`, `dotnet/http`,
-  `c/socket`, `cpp/socket`, `ts/canvas`.
+  `c/socket`, `cpp/socket`, `c/dll`, `cpp/dll`, `dotnet/classlib`, `ts/canvas`.
 - **Auditable provenance**: `map.json` records per-line template/spec provenance and a
   per-file SHA-256; `nlz audit` verifies bytes, and `nlz explain` answers "which spec line
   produced this line".
