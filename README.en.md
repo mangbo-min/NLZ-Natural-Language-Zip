@@ -6,6 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python ≥ 3.11](https://img.shields.io/badge/python-%E2%89%A53.11-blue.svg)](pyproject.toml)
 [![Stacks: 11](https://img.shields.io/badge/stacks-11-informational.svg)](#the-11-stacks)
+[![Open in Codespaces](https://img.shields.io/badge/Codespaces-Open-blue?logo=github)](https://codespaces.new/mangbo-min/NLZ-Natural-Language-Zip)
 
 **A ~12-line controlled-NL spec becomes a complete CRUD app — deterministically.**
 
@@ -64,6 +65,9 @@ and this as `decisions.json`:
 ```
 
 Then, in that same empty directory:
+
+No local install? Use the **Codespaces** badge above, then run:
+`python -m nlz build examples/todo.nlz -o out --decisions examples/decisions.json`.
 
 ```bash
 nlz --version
@@ -248,7 +252,11 @@ when the shape repeats, the stack varies, and someone asks where a line came fro
 
 ## Docs
 
-- [Grammar reference](docs/GRAMMAR.md) — all eight statements, with real error messages.
+- [Manual (Chinese)](docs/MANUAL.md) · GUI: `nlz gui` (local web workbench, screenshot in the manual).
+- [Three products](docs/THREE-PRODUCTS.md) — program zip (`nlz-archive`), compiler (`nlz`), tools (MCP/DSH).
+- [FAQ (English)](docs/FAQ.en.md) — "isn't this just templating?", security, stacks, limits.
+- [常见问题（中文）](docs/FAQ.md)
+- [Grammar reference (English)](docs/GRAMMAR.en.md) · [完整中文语法](docs/GRAMMAR.md) — all eight statements, with real error messages.
 - [Accuracy benchmarks](docs/ACCURACY.md) — determinism, gates, traceability, rejection,
   model probes, scaling.
 - [Compression measurements](docs/COMPRESSION.md) — ratios, marginal cost, per-stack table.

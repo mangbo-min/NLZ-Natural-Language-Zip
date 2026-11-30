@@ -7,6 +7,13 @@ All notable changes to this project. Format loosely follows Keep a Changelog; ve
 
 ### Added
 
+- **Local web workbench (`nlz gui`)**: zero-dependency stdlib server bound to 127.0.0.1, edit
+  spec/decisions and run `check/slots/lock/build/audit/explain` from the browser.
+- **Learning manual (`docs/MANUAL.md`)**: 10-minute walkthrough, slots, multi-entity, audit,
+  program zip, client-side template distribution, GUI, troubleshooting.
+- **Program zip (`nlz-archive`)**: `pack` / `unpack` / `verify` / `info`; a `.nlzpkg`
+  carries the spec, decisions, template lock (and optionally templates) and rebuilds the
+  project byte-identically. todo: 498 B of intent → 6,939 B of code (13.9×).
 - **11 stacks**, all gated on a real toolchain: `py/fastapi/sqlite`, `py/flask/sqlite`,
   `node/http/sqlite`, `ts/node`, `rust/std`, `go/net-http`, `java/httpserver`, `dotnet/http`,
   `c/socket`, `cpp/socket`, `ts/canvas`.
@@ -24,8 +31,9 @@ All notable changes to this project. Format loosely follows Keep a Changelog; ve
   the templates (`nlz/_templates/templates`), console entry point `nlz`.
 - **Accuracy benchmark** (`scripts/accuracy.py`): determinism 7/7, traceability 7/7 (100%),
   rejection 16/16.
-- **Promotion material**: English README, single-file landing page, launch posts, comparison
-  page, terminal demo (`docs/demo.svg`).
+- **Promotion material**: English README, English grammar reference (`docs/GRAMMAR.en.md`),
+  single-file landing page, launch posts, comparison page, terminal demo (`docs/demo.svg`),
+  Codespaces devcontainer, GitHub Actions CI + PyPI trusted publishing.
 
 ### Changed
 

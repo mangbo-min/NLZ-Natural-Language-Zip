@@ -22,6 +22,7 @@ dev = ["fastapi", "uvicorn", "pytest", "httpx", "flask", "ruff"]
 
 [project.scripts]
 nlz = "nlz.__main__:main"
+nlz-archive = "nlz.archive:main"
 
 [project.urls]
 Homepage = "https://github.com/mangbo-min/NLZ-Natural-Language-Zip"

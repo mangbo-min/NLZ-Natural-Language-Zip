@@ -201,6 +201,15 @@ def cmd_audit(args) -> int:
     return 0 if result.ok else 1
 
 
+def cmd_gui(args) -> int:
+    from .gui import main as gui_main
+
+    argv = ["--dir", args.dir, "--port", str(args.port)]
+    if args.no_open:
+        argv.append("--no-open")
+    return gui_main(argv)
+
+
 def cmd_explain(args) -> int:
     target, _, raw = args.target.rpartition(":")
     if not target or not raw.isdigit():
@@ -266,6 +275,12 @@ def build_parser() -> argparse.ArgumentParser:
     explain.add_argument("target", help="<产物内相对路径>:<行>，例如 src/main.py:12")
     explain.add_argument("--out", default=".", help="产物目录，默认当前目录")
     explain.set_defaults(func=cmd_explain)
+
+    gui = sub.add_parser("gui", help="本地网页工作台（编辑说明书/构建/审计）")
+    gui.add_argument("--dir", default=".", help="工作区目录（默认当前目录）")
+    gui.add_argument("--port", type=int, default=0, help="端口（0 = 随机）")
+    gui.add_argument("--no-open", action="store_true", help="不自动打开浏览器")
+    gui.set_defaults(func=cmd_gui)
     return parser
 
 

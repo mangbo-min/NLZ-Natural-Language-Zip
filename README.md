@@ -5,6 +5,7 @@
 [![tests](https://github.com/mangbo-min/NLZ-Natural-Language-Zip/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/mangbo-min/NLZ-Natural-Language-Zip/actions/workflows/tests.yml)
 [![license](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![stacks](https://img.shields.io/badge/stacks-11-informational.svg)](docs/GRAMMAR.md)
+[![Open in Codespaces](https://img.shields.io/badge/Codespaces-Open-blue?logo=github)](https://codespaces.new/mangbo-min/NLZ-Natural-Language-Zip)
 
 一句话：**受控自然语言说明书 → 确定性展开成完整工程 → 门禁裁决 → 失败不落盘**。
 说明书里只写确定的（实体、字段、规则、验收用例），不确定的参数写成 `槽 = ?` 交给决策文件；
@@ -51,6 +52,35 @@ nlz build spec.nlz -o out
 > Flask 栈 `pip install flask pytest`；其它栈只需要对应编译器/运行时（见
 > [docs/TEMPLATE-AUTHORING.md](docs/TEMPLATE-AUTHORING.md) 第 7 节）。
 > `nlz lock` 把模板锁写在**当前目录**；没有锁时 `build` 会报 `E_LOCK` 并提示先 lock。
+>
+> 不想本地装环境：点上面的 **Codespaces** 徽章，在浏览器里直接跑
+> `python -m nlz build examples/todo.nlz -o out --decisions examples/decisions.json`。
+
+## 程序 zip（`nlz-archive`）
+
+把程序「压缩」成说明书 + 决策 + 模板锁，解压时用模板（codec）重建出**逐字节相同**的工程：
+
+```bash
+nlz-archive pack examples/todo.nlz --decisions examples/decisions.json -o todo.nlzpkg
+nlz-archive verify todo.nlzpkg      # 解压重建并逐文件比对 sha256
+nlz-archive unpack todo.nlzpkg -o out
+```
+
+实测（本仓库）：todo 的说明书+决策 **498 字节**，重建出 6,939 字节代码（13.9×；同代码 gzip 后 2,320 字节）；
+tetris **286 字节 → 32,130 字节（112×）**。代价是要有对应版本的模板——`templates.lock` 就是 codec 版本号。
+详见 [docs/THREE-PRODUCTS.md](docs/THREE-PRODUCTS.md)。
+
+## 网页工作台（`nlz gui`）
+
+不想敲命令就用本地工作台：左边选说明书，中间改 spec/决策，顶部按钮就是
+`check / slots / lock / build / audit / explain`，底部是真实输出。只监听 `127.0.0.1`，
+模板仍是客户端的（用本机 `templates.lock`）。
+
+```bash
+nlz gui --dir .
+```
+
+![NLZ GUI](docs/gui.png)
 
 ## 快速开始
 
@@ -164,7 +194,11 @@ examples/
   fragment.nlz      片段槽样例：模型写一段校验函数体，由门禁裁决
   tetris.nlz        ts/canvas 样例（无实体，只有槽）
   handoff/          三个交接样例：说明书 → nlz slots 题面 → decisions → build 产物
+docs/MANUAL.md          学习手册：十分钟跑通 → 槽位/多实体/审计 → 程序 zip → 模板分发 → GUI
+docs/THREE-PRODUCTS.md  三个产品：程序 zip（nlz-archive）/ 编译器（nlz）/ 工具（MCP、DSH 插件）
 docs/GRAMMAR.md     八条语句完整参考（与 parse.py 行为逐条对齐）
+docs/GRAMMAR.en.md  英文语言参考（八条语句 + 报错 + 限制）
+docs/FAQ.md             常见问题（模板引擎？vs OpenAPI？为什么不直接让大模型写？安全边界？）
 docs/FRAGMENT-TUNING.md  片段数据流水线 + nlz-frag:v1 特调与基线对比
 docs/COMPRESSION.md      压缩/解压实测：19–22×、边际成本、模型触达面
 docs/ACCURACY.md         准确性基准：确定性 7/7、溯源 100%、拒错 16/16、片段 2/12→9/12、120 实体 11.4s
@@ -172,6 +206,7 @@ docs/COMPARISON.md       与 Copilot/Cursor/v0/OpenAPI Generator/低代码的诚
 docs/TEMPLATE-AUTHORING.md  模板作者手册（契约、验收线、工具链）
 docs/demo.svg            终端演示（真实输出渲染，CSS 逐行动画）
 docs/launch/             发布文案：Show HN / Reddit / V2EX / 掘金 / 知乎
+docs/PUBLISHING.md       PyPI Trusted Publishing 发布流程
 docs/index.html          GitHub Pages 落地页（单文件、无外链）
 docs/MODEL-FILLER.md     小模型只回选项字母的 filler 用法
 tests/              仓库测试（parse/build/lock/slots/map/examples/ts 栈）
