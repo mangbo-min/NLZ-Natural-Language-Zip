@@ -81,9 +81,16 @@ def measure_examples(workdir: Path) -> list[dict]:
     for name, spec_path, decision_path in cases:
         text = spec_path.read_text(encoding="utf-8")
         decisions = load_decisions(decision_path) if decision_path else None
-        started = time.perf_counter()
-        target = build_case(text, decisions, workdir, name)
-        elapsed = time.perf_counter() - started
+        # 第一次是冷构建（进程/编译器/磁盘都要热身），计时只认第二次，
+        # 免得报告里出现 5.9s 这种一次性的冷启动异常值。
+        times = []
+        target = None
+        for _ in range(2):
+            shutil.rmtree(workdir / name, ignore_errors=True)
+            started = time.perf_counter()
+            target = build_case(text, decisions, workdir, name)
+            times.append(time.perf_counter() - started)
+        elapsed = times[-1]
         files = product_files(target)
         product_text = "".join(files.values())
         rows.append(

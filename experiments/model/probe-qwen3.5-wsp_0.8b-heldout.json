@@ -28,7 +28,7 @@
     "temperature": 0.0,
     "num_predict": 240,
     "judge_model": "qwen3.5-wsp:0.8b",
-    "timestamp": "2026-11-28T04:36:18.283487+00:00",
+    "timestamp": "2026-11-29T15:58:58.932562+00:00",
     "pass_at_1_exec": 0.1667,
     "pass_at_1_full": 0.1667
   },
@@ -38,7 +38,7 @@
       "split": "heldout",
       "prompt": "你是 NLZ 片段生成器。\n\n任务：写一段 Python 函数体，它会被插进下面这个函数里（缩进由宿主补好）：\ndef _check(payload: dict) -> None:\n    <你的片段>\n\n硬约束：\n- 只允许这些名字：payload、str、len、HTTPException；可以写字面量、比较、布尔运算。\n- 禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字。\n- 最多 4 个非空行。\n- 违反需求时 raise HTTPException(400, \"消息\")；合法请求必须放过。\n\npayload 的字段（实体 Item）：body:str\n需求：body 为空字符串时拒绝：raise HTTPException(400, \"内容不能为空\")；非空放过。\n应当放过：{\"body\": \"hello\"}\n应当拒绝：{\"body\": \"\"}\n\n只输出函数体的代码行（缩进用 4 个空格），不要输出 def 行、不要 markdown 代码块、不要解释。",
       "raw": "```python\ndef _check(payload: dict) -> None:\n    if not isinstance(payload, str) or not payload:\n        raise HTTPException(400, \"内容不能为空\")\n```",
-      "elapsed_s": 0.26,
+      "elapsed_s": 0.24,
       "eval_count": 44,
       "extraction": {
         "fragment": "if not isinstance(payload, str) or not payload:\n    raise HTTPException(400, \"内容不能为空\")",
@@ -166,7 +166,7 @@
       "split": "heldout",
       "prompt": "你是 NLZ 片段生成器。\n\n任务：写一段 Python 函数体，它会被插进下面这个函数里（缩进由宿主补好）：\ndef _check(payload: dict) -> None:\n    <你的片段>\n\n硬约束：\n- 只允许这些名字：payload、str、len、HTTPException；可以写字面量、比较、布尔运算。\n- 禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字。\n- 最多 4 个非空行。\n- 违反需求时 raise HTTPException(400, \"消息\")；合法请求必须放过。\n\npayload 的字段（实体 Item）：level:int\n需求：level 必须在 1 到 5 之间，否则拒绝：raise HTTPException(400, \"等级必须在1到5之间\")。\n应当放过：{\"level\": 3}\n应当拒绝：{\"level\": 6}\n\n只输出函数体的代码行（缩进用 4 个空格），不要输出 def 行、不要 markdown 代码块、不要解释。",
       "raw": "def _check(payload: dict) -> None:\n    if not isinstance(payload, dict):\n        raise HTTPException(400, \"参数必须是对象\")\n    if not isinstance(payload.get(\"level\"), int):\n        raise HTTPException(400, \"等级必须是整数\")\n    if payload.get(\"level\") < 1 or payload.get(\"level\") > 5:\n        raise HTTPException(400, \"等级必须在 1 到 5 之间\")\n    return None",
-      "elapsed_s": 0.44,
+      "elapsed_s": 0.39,
       "eval_count": 109,
       "extraction": {
         "fragment": "if not isinstance(payload, dict):\n    raise HTTPException(400, \"参数必须是对象\")\nif not isinstance(payload.get(\"level\"), int):\n    raise HTTPException(400, \"等级必须是整数\")\nif payload.get(\"level\") < 1 or payload.get(\"level\") > 5:\n    raise HTTPException(400, \"等级必须在 1 到 5 之间\")",
@@ -200,7 +200,7 @@
       "split": "heldout",
       "prompt": "你是 NLZ 片段生成器。\n\n任务：写一段 Python 函数体，它会被插进下面这个函数里（缩进由宿主补好）：\ndef _check(payload: dict) -> None:\n    <你的片段>\n\n硬约束：\n- 只允许这些名字：payload、str、len、HTTPException；可以写字面量、比较、布尔运算。\n- 禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字。\n- 最多 4 个非空行。\n- 违反需求时 raise HTTPException(400, \"消息\")；合法请求必须放过。\n\npayload 的字段（实体 Item）：urgent:bool=false, later:bool=false\n需求：urgent 与 later 同时为 true 时拒绝：raise HTTPException(400, \"紧急和稍后不能同时为真\")。\n应当放过：{\"urgent\": true, \"later\": false}\n应当拒绝：{\"urgent\": true, \"later\": true}\n\n只输出函数体的代码行（缩进用 4 个空格），不要输出 def 行、不要 markdown 代码块、不要解释。",
       "raw": "def _check(payload: dict) -> None:\n    if \"urgent\" in payload and \"later\" in payload:\n        raise HTTPException(400, \"紧急和稍后不能同时为真\")\n    if \"urgent\" in payload and not \"later\" in payload:\n        raise HTTPException(400, \"紧急和稍后不能同时为真\")\n    if \"later\" in payload and not \"urgent\" in payload:\n        raise HTTPException(400, \"紧急和稍后不能同时为真\")\n    if \"urgent\" in payload and \"later\" in payload:\n        raise HTTPException(400, \"紧急和稍后不能同时为真\")\n    if \"urgent\" in payload and not \"later\" in payload:\n        raise HTTPException(400, \"紧急和稍后不能同时为真\")\n    if \"later\" in payload and not \"urgent\" in payload:\n        raise HTTPException(400, \"紧急和稍后不能同时为真\")\n    if \"urgent\" in payload and \"later\" in payload:\n",
-      "elapsed_s": 0.81,
+      "elapsed_s": 0.78,
       "eval_count": 240,
       "extraction": {
         "fragment": "if \"urgent\" in payload and \"later\" in payload:\n    raise HTTPException(400, \"紧急和稍后不能同时为真\")\nif \"urgent\" in payload and not \"later\" in payload:\n    raise HTTPException(400, \"紧急和稍后不能同时为真\")\nif \"later\" in payload and not \"urgent\" in payload:\n    raise HTTPException(400, \"紧急和稍后不能同时为真\")\nif \"urgent\" in payload and \"later\" in payload:\n    raise HTTPException(400, \"紧急和稍后不能同时为真\")\nif \"urgent\" in payload and not \"later\" in payload:\n    raise HTTPException(400, \"紧急和稍后不能同时为真\")\nif \"later\" in payload and not \"urgent\" in payload:\n    raise HTTPException(400, \"紧急和稍后不能同时为真\")",
@@ -233,7 +233,7 @@
       "split": "heldout",
       "prompt": "你是 NLZ 片段生成器。\n\n任务：写一段 Python 函数体，它会被插进下面这个函数里（缩进由宿主补好）：\ndef _check(payload: dict) -> None:\n    <你的片段>\n\n硬约束：\n- 只允许这些名字：payload、str、len、HTTPException；可以写字面量、比较、布尔运算。\n- 禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字。\n- 最多 4 个非空行。\n- 违反需求时 raise HTTPException(400, \"消息\")；合法请求必须放过。\n\npayload 的字段（实体 Item）：mode:str=\"auto\", reason:str=\"\"\n需求：mode 为 \"reject\" 时 reason 不能为空，否则拒绝：raise HTTPException(400, \"拒绝时必须说明原因\")。\n应当放过：{\"mode\": \"reject\", \"reason\": \"格式错误\"}\n应当拒绝：{\"mode\": \"reject\", \"reason\": \"\"}\n\n只输出函数体的代码行（缩进用 4 个空格），不要输出 def 行、不要 markdown 代码块、不要解释。",
       "raw": "```python\ndef _check(payload: dict) -> None:\n    if payload.get(\"mode\") == \"reject\" and not payload.get(\"reason\"):\n        raise HTTPException(400, \"拒绝时必须说明原因\")\n```",
-      "elapsed_s": 0.24,
+      "elapsed_s": 0.22,
       "eval_count": 51,
       "extraction": {
         "fragment": "if payload.get(\"mode\") == \"reject\" and not payload.get(\"reason\"):\n    raise HTTPException(400, \"拒绝时必须说明原因\")",
@@ -361,7 +361,7 @@
       "split": "heldout",
       "prompt": "你是 NLZ 片段生成器。\n\n任务：写一段 Python 函数体，它会被插进下面这个函数里（缩进由宿主补好）：\ndef _check(payload: dict) -> None:\n    <你的片段>\n\n硬约束：\n- 只允许这些名字：payload、str、len、HTTPException；可以写字面量、比较、布尔运算。\n- 禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字。\n- 最多 4 个非空行。\n- 违反需求时 raise HTTPException(400, \"消息\")；合法请求必须放过。\n\npayload 的字段（实体 Item）：tag:str\n需求：tag 的长度必须在 3 到 12 之间（含端点），否则拒绝：raise HTTPException(400, \"标签长度必须在3到12之间\")。\n应当放过：{\"tag\": \"nlz\"}\n应当拒绝：{\"tag\": \"ab\"}\n\n只输出函数体的代码行（缩进用 4 个空格），不要输出 def 行、不要 markdown 代码块、不要解释。",
       "raw": "def _check(payload: dict) -> None:\n    tag = payload.get(\"tag\")\n    if not isinstance(tag, str):\n        raise HTTPException(400, \"标签必须是字符串\")\n    if len(tag) < 3 or len(tag) > 12:\n        raise HTTPException(400, \"标签长度必须在 3 到 12 之间\")\n    return None",
-      "elapsed_s": 0.38,
+      "elapsed_s": 0.34,
       "eval_count": 90,
       "extraction": {
         "fragment": "tag = payload.get(\"tag\")\nif not isinstance(tag, str):\n    raise HTTPException(400, \"标签必须是字符串\")\nif len(tag) < 3 or len(tag) > 12:\n    raise HTTPException(400, \"标签长度必须在 3 到 12 之间\")",
@@ -395,7 +395,7 @@
       "split": "heldout",
       "prompt": "你是 NLZ 片段生成器。\n\n任务：写一段 Python 函数体，它会被插进下面这个函数里（缩进由宿主补好）：\ndef _check(payload: dict) -> None:\n    <你的片段>\n\n硬约束：\n- 只允许这些名字：payload、str、len、HTTPException；可以写字面量、比较、布尔运算。\n- 禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字。\n- 最多 4 个非空行。\n- 违反需求时 raise HTTPException(400, \"消息\")；合法请求必须放过。\n\npayload 的字段（实体 Item）：amount:int\n需求：amount 小于等于 0 时拒绝：raise HTTPException(400, \"金额必须大于0\")。\n应当放过：{\"amount\": 100}\n应当拒绝：{\"amount\": 0}\n\n只输出函数体的代码行（缩进用 4 个空格），不要输出 def 行、不要 markdown 代码块、不要解释。",
       "raw": "def _check(payload: dict) -> None:\n    if \"amount\" not in payload:\n        raise HTTPException(400, \"金额必须大于 0\")\n    if payload[\"amount\"] <= 0:\n        raise HTTPException(400, \"金额必须大于 0\")\n    if len(payload) != 1:\n        raise HTTPException(400, \"参数必须为对象\")\n    if payload[\"amount\"] > 0:\n        pass\n    else:\n        pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n    pass\n   ",
-      "elapsed_s": 0.8,
+      "elapsed_s": 0.78,
       "eval_count": 240,
       "extraction": {
         "fragment": "if \"amount\" not in payload:\n    raise HTTPException(400, \"金额必须大于 0\")\nif payload[\"amount\"] <= 0:\n    raise HTTPException(400, \"金额必须大于 0\")\nif len(payload) != 1:\n    raise HTTPException(400, \"参数必须为对象\")\nif payload[\"amount\"] > 0:\n    pass\nelse:\n    pass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass\npass",
@@ -428,7 +428,7 @@
       "split": "heldout",
       "prompt": "你是 NLZ 片段生成器。\n\n任务：写一段 Python 函数体，它会被插进下面这个函数里（缩进由宿主补好）：\ndef _check(payload: dict) -> None:\n    <你的片段>\n\n硬约束：\n- 只允许这些名字：payload、str、len、HTTPException；可以写字面量、比较、布尔运算。\n- 禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字。\n- 最多 4 个非空行。\n- 违反需求时 raise HTTPException(400, \"消息\")；合法请求必须放过。\n\npayload 的字段（实体 Item）：status:str=\"open\", cancel_reason:str=\"\"\n需求：status 为 \"cancelled\" 时 cancel_reason 不能为空，否则拒绝：raise HTTPException(400, \"取消时必须填写原因\")。\n应当放过：{\"status\": \"cancelled\", \"cancel_reason\": \"重复\"}\n应当拒绝：{\"status\": \"cancelled\", \"cancel_reason\": \"\"}\n\n只输出函数体的代码行（缩进用 4 个空格），不要输出 def 行、不要 markdown 代码块、不要解释。",
       "raw": "def _check(payload: dict) -> None:\n    if \"status\" not in payload or payload[\"status\"] != \"cancelled\":\n        return\n    if \"cancel_reason\" not in payload or payload[\"cancel_reason\"] == \"\":\n        raise HTTPException(400, \"取消时必须填写原因\")\n    return\n    # 注意：这里为了符合“最多 4 行”且“合法请求必须放过”的要求，实际上应该只写 `return` 和 `raise` 这两行，或者如果允许 `return` 则只写 `return` 和 `raise`。根据需求“应当放过：... 应当拒绝：...”，逻辑上 `return` 是合法请求（通过），`raise` 是拒绝。\n    # 修正逻辑：如果 status 不是 cancelled，直接返回（不报错）。如果 cancel_reason 为空，抛出错误。\n    # 为了满足“合法请求必须放过”且“违反需求时 raise HTTPException\"，且“最多 4 行”，通常意味着只写 `return` 和 `raise` 这两行，或者如果允许 `return`",
-      "elapsed_s": 0.8,
+      "elapsed_s": 0.82,
       "eval_count": 240,
       "extraction": {
         "fragment": "if \"status\" not in payload or payload[\"status\"] != \"cancelled\":\n    return\nif \"cancel_reason\" not in payload or payload[\"cancel_reason\"] == \"\":\n    raise HTTPException(400, \"取消时必须填写原因\")\nreturn\n# 注意：这里为了符合“最多 4 行”且“合法请求必须放过”的要求，实际上应该只写 `return` 和 `raise` 这两行，或者如果允许 `return` 则只写 `return` 和 `raise`。根据需求“应当放过：... 应当拒绝：...”，逻辑上 `return` 是合法请求（通过），`raise` 是拒绝。\n# 修正逻辑：如果 status 不是 cancelled，直接返回（不报错）。如果 cancel_reason 为空，抛出错误。\n# 为了满足“合法请求必须放过”且“违反需求时 raise HTTPException\"，且“最多 4 行”，通常意味着只写 `return` 和 `raise` 这两行，或者如果允许 `return`",
@@ -461,7 +461,7 @@
       "split": "heldout",
       "prompt": "你是 NLZ 片段生成器。\n\n任务：写一段 Python 函数体，它会被插进下面这个函数里（缩进由宿主补好）：\ndef _check(payload: dict) -> None:\n    <你的片段>\n\n硬约束：\n- 只允许这些名字：payload、str、len、HTTPException；可以写字面量、比较、布尔运算。\n- 禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字。\n- 最多 4 个非空行。\n- 违反需求时 raise HTTPException(400, \"消息\")；合法请求必须放过。\n\npayload 的字段（实体 Item）：title:str\n需求：title 去掉首尾空白后为空时拒绝：raise HTTPException(400, \"标题不能为空\")。\n应当放过：{\"title\": \" 买菜 \"}\n应当拒绝：{\"title\": \"   \"}\n\n只输出函数体的代码行（缩进用 4 个空格），不要输出 def 行、不要 markdown 代码块、不要解释。",
       "raw": "def _check(payload: dict) -> None:\n    if not isinstance(payload, str):\n        raise HTTPException(400, \"参数必须是字符串\")\n    title = payload[\"title\"]\n    if not title:\n        raise HTTPException(400, \"标题不能为空\")\n    return title.strip()\n    # 注意：这里使用了 strip() 来去除首尾空白，符合需求。\n    # 其他逻辑如 len 和布尔运算已在外部调用或逻辑中处理，此处仅作为函数体的一部分。\n    # 由于题目要求“禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字”，且“最多 4 个非空行”，\n    # 上述代码块仅包含 `def _check(payload: dict) -> None:` 和 `    return title.strip()` 这两行，满足缩进、无非法导入、无非法命名、符合行限制。\n    # 实际运行时，`len` 和 `bool` 等会由外部逻辑调用，不会出现在此片段中。\n    # ",
-      "elapsed_s": 0.83,
+      "elapsed_s": 0.79,
       "eval_count": 240,
       "extraction": {
         "fragment": "if not isinstance(payload, str):\n    raise HTTPException(400, \"参数必须是字符串\")\ntitle = payload[\"title\"]\nif not title:\n    raise HTTPException(400, \"标题不能为空\")\nreturn title.strip()\n# 注意：这里使用了 strip() 来去除首尾空白，符合需求。\n# 其他逻辑如 len 和布尔运算已在外部调用或逻辑中处理，此处仅作为函数体的一部分。\n# 由于题目要求“禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字”，且“最多 4 个非空行”，\n# 上述代码块仅包含 `def _check(payload: dict) -> None:` 和 `    return title.strip()` 这两行，满足缩进、无非法导入、无非法命名、符合行限制。\n# 实际运行时，`len` 和 `bool` 等会由外部逻辑调用，不会出现在此片段中。\n# ",

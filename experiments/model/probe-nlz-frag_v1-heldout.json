@@ -28,7 +28,7 @@
     "temperature": 0.0,
     "num_predict": 240,
     "judge_model": "qwen3.5-wsp:0.8b",
-    "timestamp": "2026-11-28T04:36:35.133082+00:00",
+    "timestamp": "2026-11-29T15:59:16.136486+00:00",
     "pass_at_1_exec": 0.75,
     "pass_at_1_full": 0.75
   },
@@ -38,7 +38,7 @@
       "split": "heldout",
       "prompt": "你是 NLZ 片段生成器。\n\n任务：写一段 Python 函数体，它会被插进下面这个函数里（缩进由宿主补好）：\ndef _check(payload: dict) -> None:\n    <你的片段>\n\n硬约束：\n- 只允许这些名字：payload、str、len、HTTPException；可以写字面量、比较、布尔运算。\n- 禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字。\n- 最多 4 个非空行。\n- 违反需求时 raise HTTPException(400, \"消息\")；合法请求必须放过。\n\npayload 的字段（实体 Item）：body:str\n需求：body 为空字符串时拒绝：raise HTTPException(400, \"内容不能为空\")；非空放过。\n应当放过：{\"body\": \"hello\"}\n应当拒绝：{\"body\": \"\"}\n\n只输出函数体的代码行（缩进用 4 个空格），不要输出 def 行、不要 markdown 代码块、不要解释。",
       "raw": "if not str(payload.get(\"body\") or \"\").strip():\n    raise HTTPException(400, \"内容不能为空\")",
-      "elapsed_s": 0.24,
+      "elapsed_s": 0.17,
       "eval_count": 28,
       "extraction": {
         "fragment": "if not str(payload.get(\"body\") or \"\").strip():\n    raise HTTPException(400, \"内容不能为空\")",
@@ -99,7 +99,7 @@
       "split": "heldout",
       "prompt": "你是 NLZ 片段生成器。\n\n任务：写一段 Python 函数体，它会被插进下面这个函数里（缩进由宿主补好）：\ndef _check(payload: dict) -> None:\n    <你的片段>\n\n硬约束：\n- 只允许这些名字：payload、str、len、HTTPException；可以写字面量、比较、布尔运算。\n- 禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字。\n- 最多 4 个非空行。\n- 违反需求时 raise HTTPException(400, \"消息\")；合法请求必须放过。\n\npayload 的字段（实体 Item）：name:str\n需求：name 的长度超过 10 时拒绝：raise HTTPException(400, \"名称不能超过10个字符\")。\n应当放过：{\"name\": \"ledger\"}\n应当拒绝：{\"name\": \"abcdefghijk\"}\n\n只输出函数体的代码行（缩进用 4 个空格），不要输出 def 行、不要 markdown 代码块、不要解释。",
       "raw": "if len(payload.get(\"name\", \"\")) > 10:\n    raise HTTPException(400, \"名称不能超过 10 个字符\")",
-      "elapsed_s": 0.23,
+      "elapsed_s": 0.22,
       "eval_count": 35,
       "extraction": {
         "fragment": "if len(payload.get(\"name\", \"\")) > 10:\n    raise HTTPException(400, \"名称不能超过 10 个字符\")",
@@ -160,7 +160,7 @@
       "split": "heldout",
       "prompt": "你是 NLZ 片段生成器。\n\n任务：写一段 Python 函数体，它会被插进下面这个函数里（缩进由宿主补好）：\ndef _check(payload: dict) -> None:\n    <你的片段>\n\n硬约束：\n- 只允许这些名字：payload、str、len、HTTPException；可以写字面量、比较、布尔运算。\n- 禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字。\n- 最多 4 个非空行。\n- 违反需求时 raise HTTPException(400, \"消息\")；合法请求必须放过。\n\npayload 的字段（实体 Item）：kind:str\n需求：kind 只能是 \"income\"、\"expense\"、\"transfer\"；其他值拒绝：raise HTTPException(400, \"类型只能是 income/expense/transfer\")。\n应当放过：{\"kind\": \"income\"}\n应当拒绝：{\"kind\": \"other\"}\n\n只输出函数体的代码行（缩进用 4 个空格），不要输出 def 行、不要 markdown 代码块、不要解释。",
       "raw": "if payload.get(\"kind\") not in (\"income\", \"expense\", \"transfer\"):\n    raise HTTPException(400, \"类型只能是 income/expense/transfer\")",
-      "elapsed_s": 0.21,
+      "elapsed_s": 0.22,
       "eval_count": 37,
       "extraction": {
         "fragment": "if payload.get(\"kind\") not in (\"income\", \"expense\", \"transfer\"):\n    raise HTTPException(400, \"类型只能是 income/expense/transfer\")",
@@ -221,7 +221,7 @@
       "split": "heldout",
       "prompt": "你是 NLZ 片段生成器。\n\n任务：写一段 Python 函数体，它会被插进下面这个函数里（缩进由宿主补好）：\ndef _check(payload: dict) -> None:\n    <你的片段>\n\n硬约束：\n- 只允许这些名字：payload、str、len、HTTPException；可以写字面量、比较、布尔运算。\n- 禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字。\n- 最多 4 个非空行。\n- 违反需求时 raise HTTPException(400, \"消息\")；合法请求必须放过。\n\npayload 的字段（实体 Item）：level:int\n需求：level 必须在 1 到 5 之间，否则拒绝：raise HTTPException(400, \"等级必须在1到5之间\")。\n应当放过：{\"level\": 3}\n应当拒绝：{\"level\": 6}\n\n只输出函数体的代码行（缩进用 4 个空格），不要输出 def 行、不要 markdown 代码块、不要解释。",
       "raw": "if not (1 <= payload.get(\"level\", 0) <= 5):\n    raise HTTPException(400, \"等级必须在1到5之间\")",
-      "elapsed_s": 0.22,
+      "elapsed_s": 0.19,
       "eval_count": 36,
       "extraction": {
         "fragment": "if not (1 <= payload.get(\"level\", 0) <= 5):\n    raise HTTPException(400, \"等级必须在1到5之间\")",
@@ -343,7 +343,7 @@
       "split": "heldout",
       "prompt": "你是 NLZ 片段生成器。\n\n任务：写一段 Python 函数体，它会被插进下面这个函数里（缩进由宿主补好）：\ndef _check(payload: dict) -> None:\n    <你的片段>\n\n硬约束：\n- 只允许这些名字：payload、str、len、HTTPException；可以写字面量、比较、布尔运算。\n- 禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字。\n- 最多 4 个非空行。\n- 违反需求时 raise HTTPException(400, \"消息\")；合法请求必须放过。\n\npayload 的字段（实体 Item）：mode:str=\"auto\", reason:str=\"\"\n需求：mode 为 \"reject\" 时 reason 不能为空，否则拒绝：raise HTTPException(400, \"拒绝时必须说明原因\")。\n应当放过：{\"mode\": \"reject\", \"reason\": \"格式错误\"}\n应当拒绝：{\"mode\": \"reject\", \"reason\": \"\"}\n\n只输出函数体的代码行（缩进用 4 个空格），不要输出 def 行、不要 markdown 代码块、不要解释。",
       "raw": "if not str(payload.get(\"mode\", \"auto\")) == \"reject\":\n    raise HTTPException(400, \"拒绝时必须说明原因\")\nif not str(payload.get(\"reason\", \"\") or \"\").strip():\n    raise HTTPException(400, \"拒绝时必须说明原因\")",
-      "elapsed_s": 0.28,
+      "elapsed_s": 0.29,
       "eval_count": 62,
       "extraction": {
         "fragment": "if not str(payload.get(\"mode\", \"auto\")) == \"reject\":\n    raise HTTPException(400, \"拒绝时必须说明原因\")\nif not str(payload.get(\"reason\", \"\") or \"\").strip():\n    raise HTTPException(400, \"拒绝时必须说明原因\")",
@@ -367,7 +367,7 @@
         "ok": false,
         "layer": "test",
         "summary": "test 层没通过（退出码 1）",
-        "detail": "====\n_________________________________ test_case_3 _________________________________\nclient = <starlette.testclient.TestClient object at 0x000001999A6E4690>\n    def test_case_3(client):\n        response = client.post(\"/items\", json={\"mode\": \"auto\", \"reason\": \"\"})\n>       assert response.status_code == 201, response.text\nE       AssertionError: {\"detail\":\"拒绝时必须说明原因\"}\nE       assert 400 == 201\nE        +  where 400 = <Response [400 Bad Request]>.status_code\ntests\\test_api.py:30: AssertionError\n============================== warnings summary ===============================\n..\\..\\Programs\\Python\\Python313\\Lib\\site-packages\\fastapi\\testclient.py:1\n  C:\\Users\\mangbo\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\fastapi\\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ===========================\nFAILED tests/test_api.py::test_case_3 - AssertionError: {\"detail\":\"拒绝时必须...\n1 failed, 2 passed, 1 warning in 0.47s"
+        "detail": "====\n_________________________________ test_case_3 _________________________________\nclient = <starlette.testclient.TestClient object at 0x000001A9245C0B90>\n    def test_case_3(client):\n        response = client.post(\"/items\", json={\"mode\": \"auto\", \"reason\": \"\"})\n>       assert response.status_code == 201, response.text\nE       AssertionError: {\"detail\":\"拒绝时必须说明原因\"}\nE       assert 400 == 201\nE        +  where 400 = <Response [400 Bad Request]>.status_code\ntests\\test_api.py:31: AssertionError\n============================== warnings summary ===============================\n..\\..\\Programs\\Python\\Python313\\Lib\\site-packages\\fastapi\\testclient.py:1\n  C:\\Users\\mangbo\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\fastapi\\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ===========================\nFAILED tests/test_api.py::test_case_3 - AssertionError: {\"detail\":\"拒绝时必须...\n1 failed, 2 passed, 1 warning in 0.53s"
       },
       "semantic": null,
       "quality": null,
@@ -378,18 +378,18 @@
       "question_id": "h07_rating_bounds",
       "split": "heldout",
       "prompt": "你是 NLZ 片段生成器。\n\n任务：写一段 Python 函数体，它会被插进下面这个函数里（缩进由宿主补好）：\ndef _check(payload: dict) -> None:\n    <你的片段>\n\n硬约束：\n- 只允许这些名字：payload、str、len、HTTPException；可以写字面量、比较、布尔运算。\n- 禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字。\n- 最多 4 个非空行。\n- 违反需求时 raise HTTPException(400, \"消息\")；合法请求必须放过。\n\npayload 的字段（实体 Item）：rating:float\n需求：rating 必须在 0 到 5 之间（含端点），否则拒绝：raise HTTPException(400, \"评分必须在0到5之间\")。\n应当放过：{\"rating\": 4.5}\n应当拒绝：{\"rating\": 5.5}\n\n只输出函数体的代码行（缩进用 4 个空格），不要输出 def 行、不要 markdown 代码块、不要解释。",
-      "raw": "if not (0 <= payload.get(\"rating\", 0) <= 5):\n    raise HTTPException(400, \"评分必须在 0 到 5 之间\")",
-      "elapsed_s": 0.2,
-      "eval_count": 40,
+      "raw": "if not (0 <= payload.get(\"rating\", 0) <= 5):\n    raise HTTPException(400, \"评分必须在0到5之间\")",
+      "elapsed_s": 0.17,
+      "eval_count": 36,
       "extraction": {
-        "fragment": "if not (0 <= payload.get(\"rating\", 0) <= 5):\n    raise HTTPException(400, \"评分必须在 0 到 5 之间\")",
+        "fragment": "if not (0 <= payload.get(\"rating\", 0) <= 5):\n    raise HTTPException(400, \"评分必须在0到5之间\")",
         "mode": "raw",
         "start": 0,
         "end": 2,
         "lines": 2,
         "has_http_raise": true
       },
-      "fragment": "if not (0 <= payload.get(\"rating\", 0) <= 5):\n    raise HTTPException(400, \"评分必须在 0 到 5 之间\")",
+      "fragment": "if not (0 <= payload.get(\"rating\", 0) <= 5):\n    raise HTTPException(400, \"评分必须在0到5之间\")",
       "hard": {
         "ok": true,
         "codes": [],
@@ -407,14 +407,14 @@
       },
       "semantic": {
         "ok": true,
-        "score": 5,
+        "score": 3,
         "min": 3,
-        "raw": "5",
+        "raw": "3",
         "code": null
       },
       "quality": {
         "ok": true,
-        "score": 1.0,
+        "score": 0.96,
         "threshold": 0.86,
         "weights": {
           "exec": 0.4,
@@ -428,7 +428,7 @@
           "contract": 1.0,
           "message": 1.0,
           "parsimony": 1.0,
-          "semantic": 1.0
+          "semantic": 0.6
         },
         "code": null
       },
@@ -440,7 +440,7 @@
       "split": "heldout",
       "prompt": "你是 NLZ 片段生成器。\n\n任务：写一段 Python 函数体，它会被插进下面这个函数里（缩进由宿主补好）：\ndef _check(payload: dict) -> None:\n    <你的片段>\n\n硬约束：\n- 只允许这些名字：payload、str、len、HTTPException；可以写字面量、比较、布尔运算。\n- 禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字。\n- 最多 4 个非空行。\n- 违反需求时 raise HTTPException(400, \"消息\")；合法请求必须放过。\n\npayload 的字段（实体 Item）：contact:str\n需求：contact 为空字符串时拒绝：raise HTTPException(400, \"联系方式不能为空\")。\n应当放过：{\"contact\": \"a@b.c\"}\n应当拒绝：{\"contact\": \"\"}\n\n只输出函数体的代码行（缩进用 4 个空格），不要输出 def 行、不要 markdown 代码块、不要解释。",
       "raw": "if not str(payload.get(\"contact\") or \"\").strip():\n    raise HTTPException(400, \"联系方式不能为空\")",
-      "elapsed_s": 0.2,
+      "elapsed_s": 0.19,
       "eval_count": 28,
       "extraction": {
         "fragment": "if not str(payload.get(\"contact\") or \"\").strip():\n    raise HTTPException(400, \"联系方式不能为空\")",
@@ -501,7 +501,7 @@
       "split": "heldout",
       "prompt": "你是 NLZ 片段生成器。\n\n任务：写一段 Python 函数体，它会被插进下面这个函数里（缩进由宿主补好）：\ndef _check(payload: dict) -> None:\n    <你的片段>\n\n硬约束：\n- 只允许这些名字：payload、str、len、HTTPException；可以写字面量、比较、布尔运算。\n- 禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字。\n- 最多 4 个非空行。\n- 违反需求时 raise HTTPException(400, \"消息\")；合法请求必须放过。\n\npayload 的字段（实体 Item）：tag:str\n需求：tag 的长度必须在 3 到 12 之间（含端点），否则拒绝：raise HTTPException(400, \"标签长度必须在3到12之间\")。\n应当放过：{\"tag\": \"nlz\"}\n应当拒绝：{\"tag\": \"ab\"}\n\n只输出函数体的代码行（缩进用 4 个空格），不要输出 def 行、不要 markdown 代码块、不要解释。",
       "raw": "if not (3 <= len(payload.get(\"tag\", 0)) <= 12):\n    raise HTTPException(400, \"标签长度必须在 3 到 12 之间\")",
-      "elapsed_s": 0.25,
+      "elapsed_s": 0.24,
       "eval_count": 44,
       "extraction": {
         "fragment": "if not (3 <= len(payload.get(\"tag\", 0)) <= 12):\n    raise HTTPException(400, \"标签长度必须在 3 到 12 之间\")",
@@ -562,7 +562,7 @@
       "split": "heldout",
       "prompt": "你是 NLZ 片段生成器。\n\n任务：写一段 Python 函数体，它会被插进下面这个函数里（缩进由宿主补好）：\ndef _check(payload: dict) -> None:\n    <你的片段>\n\n硬约束：\n- 只允许这些名字：payload、str、len、HTTPException；可以写字面量、比较、布尔运算。\n- 禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字。\n- 最多 4 个非空行。\n- 违反需求时 raise HTTPException(400, \"消息\")；合法请求必须放过。\n\npayload 的字段（实体 Item）：amount:int\n需求：amount 小于等于 0 时拒绝：raise HTTPException(400, \"金额必须大于0\")。\n应当放过：{\"amount\": 100}\n应当拒绝：{\"amount\": 0}\n\n只输出函数体的代码行（缩进用 4 个空格），不要输出 def 行、不要 markdown 代码块、不要解释。",
       "raw": "if not (1 <= payload.get(\"amount\", 0) <= 0):\n    raise HTTPException(400, \"金额必须大于 0\")",
-      "elapsed_s": 0.2,
+      "elapsed_s": 0.21,
       "eval_count": 35,
       "extraction": {
         "fragment": "if not (1 <= payload.get(\"amount\", 0) <= 0):\n    raise HTTPException(400, \"金额必须大于 0\")",
@@ -586,7 +586,7 @@
         "ok": false,
         "layer": "test",
         "summary": "test 层没通过（退出码 1）",
-        "detail": "__________________________\nclient = <starlette.testclient.TestClient object at 0x0000029A08268640>\n    def test_case_4(client):\n        response = client.post(\"/items\", json={\"amount\": 1})\n>       assert response.status_code == 201, response.text\nE       AssertionError: {\"detail\":\"金额必须大于 0\"}\nE       assert 400 == 201\nE        +  where 400 = <Response [400 Bad Request]>.status_code\ntests\\test_api.py:35: AssertionError\n============================== warnings summary ===============================\n..\\..\\Programs\\Python\\Python313\\Lib\\site-packages\\fastapi\\testclient.py:1\n  C:\\Users\\mangbo\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\fastapi\\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ===========================\nFAILED tests/test_api.py::test_case_1 - AssertionError: {\"detail\":\"金额必须大...\nFAILED tests/test_api.py::test_case_4 - AssertionError: {\"detail\":\"金额必须大...\n2 failed, 2 passed, 1 warning in 0.46s"
+        "detail": "__________________________\nclient = <starlette.testclient.TestClient object at 0x000002065F088640>\n    def test_case_4(client):\n        response = client.post(\"/items\", json={\"amount\": 1})\n>       assert response.status_code == 201, response.text\nE       AssertionError: {\"detail\":\"金额必须大于 0\"}\nE       assert 400 == 201\nE        +  where 400 = <Response [400 Bad Request]>.status_code\ntests\\test_api.py:36: AssertionError\n============================== warnings summary ===============================\n..\\..\\Programs\\Python\\Python313\\Lib\\site-packages\\fastapi\\testclient.py:1\n  C:\\Users\\mangbo\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\fastapi\\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ===========================\nFAILED tests/test_api.py::test_case_1 - AssertionError: {\"detail\":\"金额必须大...\nFAILED tests/test_api.py::test_case_4 - AssertionError: {\"detail\":\"金额必须大...\n2 failed, 2 passed, 1 warning in 0.53s"
       },
       "semantic": null,
       "quality": null,
@@ -598,7 +598,7 @@
       "split": "heldout",
       "prompt": "你是 NLZ 片段生成器。\n\n任务：写一段 Python 函数体，它会被插进下面这个函数里（缩进由宿主补好）：\ndef _check(payload: dict) -> None:\n    <你的片段>\n\n硬约束：\n- 只允许这些名字：payload、str、len、HTTPException；可以写字面量、比较、布尔运算。\n- 禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字。\n- 最多 4 个非空行。\n- 违反需求时 raise HTTPException(400, \"消息\")；合法请求必须放过。\n\npayload 的字段（实体 Item）：status:str=\"open\", cancel_reason:str=\"\"\n需求：status 为 \"cancelled\" 时 cancel_reason 不能为空，否则拒绝：raise HTTPException(400, \"取消时必须填写原因\")。\n应当放过：{\"status\": \"cancelled\", \"cancel_reason\": \"重复\"}\n应当拒绝：{\"status\": \"cancelled\", \"cancel_reason\": \"\"}\n\n只输出函数体的代码行（缩进用 4 个空格），不要输出 def 行、不要 markdown 代码块、不要解释。",
       "raw": "if not str(payload.get(\"status\", \"open\")) == \"cancelled\":\n    raise HTTPException(400, \"取消时必须填写原因\")\nif not str(payload.get(\"cancel_reason\", \"\") or \"\").strip():\n    raise HTTPException(400, \"取消时必须填写原因\")",
-      "elapsed_s": 0.29,
+      "elapsed_s": 0.39,
       "eval_count": 63,
       "extraction": {
         "fragment": "if not str(payload.get(\"status\", \"open\")) == \"cancelled\":\n    raise HTTPException(400, \"取消时必须填写原因\")\nif not str(payload.get(\"cancel_reason\", \"\") or \"\").strip():\n    raise HTTPException(400, \"取消时必须填写原因\")",
@@ -622,7 +622,7 @@
         "ok": false,
         "layer": "test",
         "summary": "test 层没通过（退出码 1）",
-        "detail": "_____________________________ test_case_3 _________________________________\nclient = <starlette.testclient.TestClient object at 0x0000012B09904690>\n    def test_case_3(client):\n        response = client.post(\"/items\", json={\"status\": \"open\", \"cancel_reason\": \"\"})\n>       assert response.status_code == 201, response.text\nE       AssertionError: {\"detail\":\"取消时必须填写原因\"}\nE       assert 400 == 201\nE        +  where 400 = <Response [400 Bad Request]>.status_code\ntests\\test_api.py:30: AssertionError\n============================== warnings summary ===============================\n..\\..\\Programs\\Python\\Python313\\Lib\\site-packages\\fastapi\\testclient.py:1\n  C:\\Users\\mangbo\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\fastapi\\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ===========================\nFAILED tests/test_api.py::test_case_3 - AssertionError: {\"detail\":\"取消时必须...\n1 failed, 2 passed, 1 warning in 0.48s"
+        "detail": "_____________________________ test_case_3 _________________________________\nclient = <starlette.testclient.TestClient object at 0x000001C351E70B90>\n    def test_case_3(client):\n        response = client.post(\"/items\", json={\"status\": \"open\", \"cancel_reason\": \"\"})\n>       assert response.status_code == 201, response.text\nE       AssertionError: {\"detail\":\"取消时必须填写原因\"}\nE       assert 400 == 201\nE        +  where 400 = <Response [400 Bad Request]>.status_code\ntests\\test_api.py:31: AssertionError\n============================== warnings summary ===============================\n..\\..\\Programs\\Python\\Python313\\Lib\\site-packages\\fastapi\\testclient.py:1\n  C:\\Users\\mangbo\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\fastapi\\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ===========================\nFAILED tests/test_api.py::test_case_3 - AssertionError: {\"detail\":\"取消时必须...\n1 failed, 2 passed, 1 warning in 0.65s"
       },
       "semantic": null,
       "quality": null,
@@ -634,7 +634,7 @@
       "split": "heldout",
       "prompt": "你是 NLZ 片段生成器。\n\n任务：写一段 Python 函数体，它会被插进下面这个函数里（缩进由宿主补好）：\ndef _check(payload: dict) -> None:\n    <你的片段>\n\n硬约束：\n- 只允许这些名字：payload、str、len、HTTPException；可以写字面量、比较、布尔运算。\n- 禁止 import / from / def / class / lambda / try / global / nonlocal / 双下划线名字。\n- 最多 4 个非空行。\n- 违反需求时 raise HTTPException(400, \"消息\")；合法请求必须放过。\n\npayload 的字段（实体 Item）：title:str\n需求：title 去掉首尾空白后为空时拒绝：raise HTTPException(400, \"标题不能为空\")。\n应当放过：{\"title\": \" 买菜 \"}\n应当拒绝：{\"title\": \"   \"}\n\n只输出函数体的代码行（缩进用 4 个空格），不要输出 def 行、不要 markdown 代码块、不要解释。",
       "raw": "if not str(payload.get(\"title\", \"\").strip()):\n    raise HTTPException(400, \"标题不能为空\")",
-      "elapsed_s": 0.15,
+      "elapsed_s": 0.18,
       "eval_count": 27,
       "extraction": {
         "fragment": "if not str(payload.get(\"title\", \"\").strip()):\n    raise HTTPException(400, \"标题不能为空\")",
