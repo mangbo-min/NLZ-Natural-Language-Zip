@@ -11,6 +11,7 @@ import json
 import sys
 from pathlib import Path
 
+from . import __version__
 from .errors import NlzError, ParseError
 from .expand import read_meta, resolve
 from .lock import LOCK_NAME, write_lock as write_lock_file
@@ -22,8 +23,9 @@ from .router import route
 from .tasks import check_decisions, infer_fragment_hint, task_package
 from . import model as model_client
 from .write import build
+from .paths import templates_root
 
-DEFAULT_TEMPLATES = Path(__file__).resolve().parents[2] / "templates"
+DEFAULT_TEMPLATES = templates_root()
 
 
 def _non_negative(text: str) -> int:
@@ -213,6 +215,7 @@ def cmd_explain(args) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="nlz", description="受控自然语言 → 确定性展开 → 门禁 → 落盘")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     check = sub.add_parser("check", help="只解析，打印摘要")

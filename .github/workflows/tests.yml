@@ -1,0 +1,58 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    # Windows：模板检查里 C/C++ 需要 MinGW（本机有、CI 没有），对应测试会自动 skip；
+    # Go/Rust/Java/.NET/Node 在 windows-latest 镜像里都有。
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Install Python deps
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install fastapi uvicorn pytest httpx flask ruff
+
+      - name: Install TypeScript
+        run: npm install -g typescript
+
+      - name: Toolchain versions
+        run: |
+          python --version
+          node --version
+          tsc --version
+          go version
+          cargo --version
+          java -version
+          dotnet --version
+
+      - name: Run tests
+        # 工具链缺失的栈测试会 skip；不再额外排除，绿就是真绿。
+        run: python -m pytest -q

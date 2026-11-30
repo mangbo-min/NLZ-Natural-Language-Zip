@@ -1,0 +1,34 @@
+name: Feature request
+description: A new stack, a language feature, or a workflow improvement
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind
+      options:
+        - New stack / template
+        - Spec language feature
+        - CLI / packaging
+        - Docs / promotion
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to build, and what blocks it today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed shape (optional)
+      description: |
+        For a new stack: which language/framework, which test gate, zero-dependency or not.
+        For a language feature: sample spec line(s) and expected generated behavior.
+  - type: textarea
+    id: constraints
+    attributes:
+      label: What must stay true
+      description: Determinism, 100% traceability, fail-closed builds, offline gates — which are at risk?

@@ -1,8 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "nlz"
 version = "0.3.0"
-description = "受控自然语言 → 确定性展开 → 门禁 → 落盘"
+description = "Natural Language Zip: a tiny controlled-NL spec compiled deterministically into auditable apps across 11 stacks"
+readme = "README.md"
 requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [{ name = "mangbo-min" }]
+keywords = ["codegen", "template", "deterministic", "fastapi", "flask", "auditable"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+
+[project.optional-dependencies]
+dev = ["fastapi", "uvicorn", "pytest", "httpx", "flask", "ruff"]
+
+[project.scripts]
+nlz = "nlz.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/mangbo-min/NLZ-Natural-Language-Zip"
+Issues = "https://github.com/mangbo-min/NLZ-Natural-Language-Zip/issues"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.cmdclass]
+build_py = "build_support.build_py"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -86,3 +86,9 @@ def test_build_outside_cwd_refused(tmp_path):
     )
     assert result.returncode == 1
     assert "E_WRITE" in result.stderr
+
+
+def test_version_flag(tmp_path):
+    result = run(["--version"], tmp_path)
+    assert result.returncode == 0
+    assert "nlz" in result.stdout and result.stdout.strip().split()[-1][0].isdigit()

@@ -8,3 +8,6 @@ __pycache__/
 .ruff_cache/
 *.db
 .venv-train/
+.venv-pkg/
+dist/
+*.egg-info/

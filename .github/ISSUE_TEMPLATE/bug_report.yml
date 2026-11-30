@@ -1,0 +1,61 @@
+name: Bug report
+description: Something built wrong, failed to build, or crashed
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks. The fastest fix comes from a minimal reproducer: spec text + exact command + output.
+        Please remove machine-local paths and credentials.
+  - type: input
+    id: version
+    attributes:
+      label: NLZ version / commit
+      placeholder: "0.3.0 or commit hash"
+    validations:
+      required: true
+  - type: dropdown
+    id: stack
+    attributes:
+      label: Stack
+      options:
+        - py/fastapi/sqlite
+        - py/flask/sqlite
+        - node/http/sqlite
+        - ts/node
+        - rust/std
+        - go/net-http
+        - java/httpserver
+        - dotnet/http
+        - c/socket
+        - cpp/socket
+        - ts/canvas
+        - not stack-specific
+  - type: textarea
+    id: spec
+    attributes:
+      label: Minimal spec (.nlz) + decisions
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Exact command
+      render: shell
+      placeholder: python -m nlz build spec.nlz -o out --decisions decisions.json
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual output / behavior
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true

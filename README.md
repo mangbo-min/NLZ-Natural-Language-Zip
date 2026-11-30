@@ -1,5 +1,11 @@
 # NLZ v3 — Natural Language Zip（简压语）
 
+[English](README.en.md) · **中文**
+
+[![tests](https://github.com/mangbo-min/NLZ-Natural-Language-Zip/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/mangbo-min/NLZ-Natural-Language-Zip/actions/workflows/tests.yml)
+[![license](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![stacks](https://img.shields.io/badge/stacks-11-informational.svg)](docs/GRAMMAR.md)
+
 一句话：**受控自然语言说明书 → 确定性展开成完整工程 → 门禁裁决 → 失败不落盘**。
 说明书里只写确定的（实体、字段、规则、验收用例），不确定的参数写成 `槽 = ?` 交给决策文件；
 `templates.lock` 保证可复现，`map.json` 保证每一行生成代码都能追回说明书行号。
@@ -19,10 +25,40 @@ todo.nlz ──parse──▶ Spec（八条语句，每个节点带说明书行�
                       └─失败──▶ 连 staging 一起删掉，out/ 根本不存在
 ```
 
+## 安装
+
+```bash
+# 一条命令装成独立命令行工具（模板随包安装，wheel 内自带 templates/）
+pipx install git+https://github.com/mangbo-min/NLZ-Natural-Language-Zip
+
+# 或者用 uv
+uv tool install git+https://github.com/mangbo-min/NLZ-Natural-Language-Zip
+
+# 也可以从源码装（开发用）
+pip install -e .
+```
+
+安装后在任意空目录里就能跑：
+
+```bash
+mkdir demo && cd demo
+printf '包 t\n栈 py/fastapi/sqlite\n实体 任务: id:int, title:str\n路由 任务 = /tasks\n测试 POST /tasks 带 title="a" 期望 201\n' > spec.nlz
+nlz lock
+nlz build spec.nlz -o out
+```
+
+> 生成的应用需要自己的运行依赖：FastAPI 栈 `pip install fastapi uvicorn pytest httpx`；
+> Flask 栈 `pip install flask pytest`；其它栈只需要对应编译器/运行时（见
+> [docs/TEMPLATE-AUTHORING.md](docs/TEMPLATE-AUTHORING.md) 第 7 节）。
+> `nlz lock` 把模板锁写在**当前目录**；没有锁时 `build` 会报 `E_LOCK` 并提示先 lock。
+
 ## 快速开始
 
 ```bash
-# 0) 解析（不写盘）
+# 0) 确认安装
+nlz --version
+
+# 1) 解析（不写盘）
 python -m nlz check examples/todo.nlz
 
 # 1) 锁模板（模板一改就要重锁，否则 build 报 E_LOCK）
@@ -87,7 +123,7 @@ python -m nlz audit --out out --json   # 给 CI 用
 
 它不重新展开，只核对三件事：每个文件的行数与 `map.json` 一致（手改产物会被抓）、
 每条说明书行号都能在 `map.json` 里找到原文、产物里没有 `map.json` 不认识的「来源不明」文件。
-实测 `examples/todo.nlz` 的产物 **263 行 100% 可追溯**：每行都指回某个语句
+实测 `examples/todo.nlz` 的产物 **264 行 100% 可追溯**：每行都指回某个语句
 （栈 / 实体 / 规则 / 测试 / 槽），外加模板文件:行。
 
 ## 三条硬保证
@@ -131,8 +167,13 @@ examples/
 docs/GRAMMAR.md     八条语句完整参考（与 parse.py 行为逐条对齐）
 docs/FRAGMENT-TUNING.md  片段数据流水线 + nlz-frag:v1 特调与基线对比
 docs/COMPRESSION.md      压缩/解压实测：19–22×、边际成本、模型触达面
-docs/ACCURACY.md         准确性基准：确定性 7/7、溯源 100%、拒错 16/16、片段 2/12→9/12、120 实体 10.6s
-docs/MODEL-FILLER.md  小模型只回选项字母的 filler 用法
+docs/ACCURACY.md         准确性基准：确定性 7/7、溯源 100%、拒错 16/16、片段 2/12→9/12、120 实体 11.4s
+docs/COMPARISON.md       与 Copilot/Cursor/v0/OpenAPI Generator/低代码的诚实对比
+docs/TEMPLATE-AUTHORING.md  模板作者手册（契约、验收线、工具链）
+docs/demo.svg            终端演示（真实输出渲染，CSS 逐行动画）
+docs/launch/             发布文案：Show HN / Reddit / V2EX / 掘金 / 知乎
+docs/index.html          GitHub Pages 落地页（单文件、无外链）
+docs/MODEL-FILLER.md     小模型只回选项字母的 filler 用法
 tests/              仓库测试（parse/build/lock/slots/map/examples/ts 栈）
 dsh-plugin/         DSH 工具壳：nlz_check / nlz_build / nlz_tasks / nlz_explain（见 docs/DSH-PLUGIN.md）
 scripts/            accept*.sh（每栈一套，accept_stacks.sh 汇总）、accuracy.py、scale.py、steps.py（构建逐段计时）、llm_time.py / llm_speed.py（模型侧）、measure.py、fill_with_model.py、fill_fragment.py

@@ -1,0 +1,5 @@
+graft templates
+graft examples
+include templates.lock
+include LICENSE
+include README.md

@@ -1,0 +1,52 @@
+# Changelog
+
+All notable changes to this project. Format loosely follows Keep a Changelog; versions follow
+`0.x` until the spec language stabilizes.
+
+## [0.3.0] - 2026-11-30
+
+### Added
+
+- **11 stacks**, all gated on a real toolchain: `py/fastapi/sqlite`, `py/flask/sqlite`,
+  `node/http/sqlite`, `ts/node`, `rust/std`, `go/net-http`, `java/httpserver`, `dotnet/http`,
+  `c/socket`, `cpp/socket`, `ts/canvas`.
+- **Auditable provenance**: `map.json` records per-line template/spec provenance and a
+  per-file SHA-256; `nlz audit` verifies bytes, and `nlz explain` answers "which spec line
+  produced this line".
+- **Fail-closed builds**: gates run in a staging directory; on failure the staging directory
+  is deleted and the target never exists.
+- **Template lock**: `templates.lock` hashes every template; `E_LOCK` on drift.
+- **Slots and decisions**: choice slots (a letter) and fragment slots (≤4 lines) delegate to a
+  human or a local 0.8B model; `nlz fill` fills decisions from files/model.
+- **Language features**: multi-entity single app, macro binding (`用 crud-fa@1`), nested blocks,
+  slot-based routes, multi-language `*_json` placeholders for non-Python stacks.
+- **Packaging**: `pipx install git+https://…` / `uv tool install git+https://…`; the wheel ships
+  the templates (`nlz/_templates/templates`), console entry point `nlz`.
+- **Accuracy benchmark** (`scripts/accuracy.py`): determinism 7/7, traceability 7/7 (100%),
+  rejection 16/16.
+- **Promotion material**: English README, single-file landing page, launch posts, comparison
+  page, terminal demo (`docs/demo.svg`).
+
+### Changed
+
+- Rules now reject leading-underscore and pydantic-reserved field names at parse time.
+- Default values are parsed per type into literals (no raw code interpolation).
+- 2xx `POST`/`PATCH`/`PUT` tests must carry required fields (fails at the spec line, not the gate).
+- `PUT` supported by all 11 stacks.
+- `templates.lock` ordering is platform-independent (relative POSIX path sort).
+
+### Fixed
+
+- Fragment whitelist bypass via `.format`/`.format_map`.
+- `pytest-of-*` leftovers polluting products when the temp dir is not writable.
+- Audit false negative on same-line-count tampering (now byte-level SHA-256).
+- Crashes (tracebacks) on non-UTF-8 specs/decisions/products, missing output parents, and
+  concurrent builds — all now report clean `E_*` errors.
+
+## [0.2.0] - earlier
+
+Multi-entity, macro references, fragment slots, `nlz audit`, template lock, ts/canvas stack.
+
+## [0.1.0] - initial
+
+Eight-statement spec, FastAPI + SQLite stack, deterministic expansion, gate + staging.

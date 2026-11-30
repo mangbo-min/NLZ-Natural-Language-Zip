@@ -17,8 +17,9 @@ from .expand import build_map, expand, resolve
 from .gate import gate
 from .lock import LOCK_NAME, load as load_lock, verify as verify_lock
 from .parse import Spec
+from .paths import templates_root
 
-TEMPLATES_ROOT = Path(__file__).resolve().parents[2] / "templates"
+TEMPLATES_ROOT = templates_root()
 STAGING_PREFIX = ".nlz-"
 
 
@@ -30,10 +31,16 @@ def _humanize(text: str, staging: Path, out_dir: str) -> str:
 
 
 def _drop_caches(directory: Path) -> None:
-    """门禁跑起来会留 .pyc / pytest 缓存，不能跟着产物走。"""
+    """门禁跑起来会留 .pyc / pytest 缓存，不能跟着产物走。
+
+    `pytest-of-*` 是 pytest 的 basetemp：正常情况下它落在系统临时目录，但如果临时目录
+    不可写（受限 CI、沙箱），pytest 会退回到 cwd——也就是 staging，不清理就会污染产物。
+    """
     for name in ("__pycache__", ".pytest_cache", ".ruff_cache"):
         for cache in list(directory.rglob(name)):
             shutil.rmtree(cache, ignore_errors=True)
+    for leftover in list(directory.rglob("pytest-of-*")):
+        shutil.rmtree(leftover, ignore_errors=True)
 
 
 def build(

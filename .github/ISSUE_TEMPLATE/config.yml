@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://github.com/mangbo-min/NLZ-Natural-Language-Zip/tree/main/docs
+    about: Grammar, accuracy benchmark, compression numbers, template authoring.
+  - name: Questions / show your build
+    url: https://github.com/mangbo-min/NLZ-Natural-Language-Zip/discussions
+    about: Ask how to model a spec, or share what you generated.

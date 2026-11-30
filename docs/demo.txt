@@ -1,0 +1,41 @@
+# NLZ 最小体验：12 行说明书 → 可运行工程（check / lock / build / audit / explain / pytest）
+# 仓库根: <repo>
+# 临时目录: /tmp/nlz-demo（退出时删除；NLZ_DEMO_KEEP=1 保留现场）
+# 解释器: Python 3.13.15
+
+$ cat spec.nlz
+# 演示：一个待办服务（12 行说明书 → 可运行工程）
+包 demo
+栈 py/fastapi/sqlite
+实体 任务: id:int, title:str, done:bool=false
+路由 任务 = /tasks
+槽 错误语言 = zh
+规则 title为空 -> 400 "标题不能为空"
+测试 POST /tasks 带 title="买菜" 期望 201
+测试 POST /tasks 带 title="" 期望 400
+测试 GET /tasks/999 期望 404
+测试 POST /tasks 期望 422
+测试 GET /tasks 期望 200
+
+$ python -m nlz check spec.nlz
+ok: spec.nlz  包=demo  栈=py/fastapi/sqlite  实体=1  规则=1  测试=5  槽=1（委托 0）
+  槽 错误语言 = zh（第 6 行）
+
+$ python -m nlz lock
+ok: 已写入 /tmp/nlz-demo\templates.lock（93 个模板文件）
+
+$ python -m nlz build spec.nlz -o out
+ok: 已生成 /tmp/nlz-demo\out
+  栈=py/fastapi/sqlite  实体=1  规则=1  测试=5  map=/tmp/nlz-demo\out\map.json
+
+$ python -m nlz audit --out out
+ok: 8 个文件 / 259 行，可追溯 259 行（100.0%），模板固定行 0
+
+$ python -m nlz explain src/routes.py:19 --out out
+src/routes.py:19 ← 模板 routes.py.tpl:19 ← 说明书第 7 行：规则 title为空 -> 400 "标题不能为空"
+
+$ cd out && pytest -q --disable-warnings
+.....                                                                    [100%]
+5 passed, 1 warning in 0.66s
+
+demo ok: 说明书 12 行 → 产物 259 行（8 个文件，构建 1.93s，可追溯 259/259 = 100.0%）

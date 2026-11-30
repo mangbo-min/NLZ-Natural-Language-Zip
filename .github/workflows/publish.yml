@@ -1,0 +1,49 @@
+name: publish
+
+# 发布到 PyPI：需要先在 PyPI 配置 Trusted Publisher（见 docs/PUBLISHING.md），
+# 之后打 tag 即可，不需要仓库里存任何 token。
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build sdist + wheel
+        run: |
+          python -m pip install --upgrade build
+          python -m build
+      - name: Check templates are inside the wheel
+        run: |
+          python - <<'PY'
+          import glob, zipfile
+          wheel = glob.glob("dist/*.whl")[0]
+          with zipfile.ZipFile(wheel) as zf:
+              names = zf.namelist()
+          templates = [n for n in names if "_templates/templates/" in n]
+          assert len(templates) > 50, f"wheel 里模板太少：{len(templates)}"
+          print(f"{wheel}: {len(names)} files, {len(templates)} template files")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write # Trusted Publishing（OIDC），无需 token
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
