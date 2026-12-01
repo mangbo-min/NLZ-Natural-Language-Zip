@@ -34,7 +34,7 @@ import zipfile
 from pathlib import Path
 
 from . import __version__
-from .errors import NlzError
+from .errors import NlzError, ParseError
 from .lock import LOCK_NAME, verify as verify_lock, load as load_lock
 from .parse import parse
 from .paths import templates_root
@@ -375,7 +375,7 @@ def main(argv: list[str] | None = None) -> int:
         manifest = info(Path(args.package))
         print(json.dumps(manifest, ensure_ascii=False, indent=2))
         return 0
-    except NlzError as error:
+    except (NlzError, ParseError) as error:
         print(str(error), file=sys.stderr)
         return 1
 

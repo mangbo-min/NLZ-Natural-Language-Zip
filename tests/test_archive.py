@@ -80,6 +80,17 @@ def test_embedded_templates_make_archive_self_contained(workdir, templates_root,
     assert result["manifest"]["template_embedded"] is True
 
 
+def test_pack_rejects_non_nlz_input(workdir, templates_root, capsys):
+    """把任意文件当说明书必须干净报错（不能 traceback）。"""
+    (workdir / "not-nlz.json").write_text('{"a": 1}\n', encoding="utf-8")
+    from nlz.archive import main as archive_main
+
+    code = archive_main(["pack", "not-nlz.json", "-o", "x.nlzpkg"])
+    assert code == 1
+    captured = capsys.readouterr()
+    assert "未知语句" in captured.err
+
+
 def test_no_build_archive_can_be_unpacked_but_has_no_output_hashes(workdir, templates_root):
     manifest = pack(
         workdir / "todo.nlz",

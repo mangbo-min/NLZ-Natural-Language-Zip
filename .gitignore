@@ -11,3 +11,4 @@ __pycache__/
 .venv-pkg/
 dist/
 *.egg-info/
+/1.20.4/
