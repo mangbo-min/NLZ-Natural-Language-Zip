@@ -1,4 +1,4 @@
-# NLZ v3 — Natural Language Zip（简压语）
+# NLZ v3 — 受控自然语言 → 可验证工程
 
 [English](README.en.md) · **中文**
 
@@ -15,15 +15,17 @@
 
 | 指标 | 实测 | 复跑 |
 | --- | --- | --- |
-| 压缩比（说明书→产物） | todo：**12 行 → 240 行（20.0× 行 / 19.5× 字符）**；CRUD 栈 17–23×；tetris 103× | `python scripts/measure.py` |
-| 压缩比（程序 zip） | todo：**498 字节意图 → 6,939 字节代码（13.9×）**；tetris 286 → 32,130（112×） | `nlz-archive pack/verify` |
+| 生成倍率（说明书→产物） | todo：**12 行 → 240 行（20.0× 行 / 19.5× 字符）**；CRUD 栈 17–23×；tetris 103× | `python scripts/measure.py` |
+| 解压倍率（小模型输出→产物） | todo：小模型只写 **498 字节**，展开成 6,939 字节代码（13.9×）；tetris 286 → 32,130（112×） | `python scripts/measure.py` |
 | 逐行溯源 | 7 套样例 **100.0%**（含每文件 sha256） | `python scripts/accuracy.py` |
 | 确定性 / 拒错 | 两遍构建 **7/7** 逐字节一致；坏输入 **16/16** 按行拒绝 | 同上 |
-| 测试 / 验收 | **277 tests**；**16 套**端到端验收 | `python -m pytest -q`；`bash scripts/accept_stacks.sh` |
+| 测试 / 验收 | **273 tests**；**16 套**端到端验收 | `python -m pytest -q`；`bash scripts/accept_stacks.sh` |
 | 模板规模 | 14 栈，**12,021 行** `.tpl`；摊薄回本 ≈67 个典型应用 | `cat templates/*/*.tpl | wc -l` |
 
-> 压缩比随体量下降是正常的：单实体约 20×，120 实体 8.1×（固定模板开销被摊薄）。
-> 三种口径（说明书/模型输出/含一次性投入）见 [docs/COMPRESSION.md](docs/COMPRESSION.md) §4。
+> 生成倍率随体量下降是正常的：单实体约 20×，120 实体 8.1×（固定模板开销被摊薄）。
+> 三种口径（说明书 / 模型输出 / 含一次性投入）见 [docs/COMPRESSION.md](docs/COMPRESSION.md) §4。
+> 注意：NLZ **不压缩程序本身**——把它当 zip 用会输（同一份 todo，NLZ 包 7.4 KB，zip 7.2 KB）；
+> 它的价值是「小模型少写、模板展开、逐行可验证」。已移除的「程序 zip」见 [CHANGELOG](CHANGELOG.md)。
 
 ## 数据流
 
@@ -69,20 +71,6 @@ nlz build spec.nlz -o out
 >
 > 不想本地装环境：点上面的 **Codespaces** 徽章，在浏览器里直接跑
 > `python -m nlz build examples/todo.nlz -o out --decisions examples/decisions.json`。
-
-## 程序 zip（`nlz-archive`）
-
-把程序「压缩」成说明书 + 决策 + 模板锁，解压时用模板（codec）重建出**逐字节相同**的工程：
-
-```bash
-nlz-archive pack examples/todo.nlz --decisions examples/decisions.json -o todo.nlzpkg
-nlz-archive verify todo.nlzpkg      # 解压重建并逐文件比对 sha256
-nlz-archive unpack todo.nlzpkg -o out
-```
-
-实测（本仓库）：todo 的说明书+决策 **498 字节**，重建出 6,939 字节代码（13.9×；同代码 gzip 后 2,320 字节）；
-tetris **286 字节 → 32,130 字节（112×）**。代价是要有对应版本的模板——`templates.lock` 就是 codec 版本号。
-详见 [docs/THREE-PRODUCTS.md](docs/THREE-PRODUCTS.md)。
 
 ## 网页工作台（`nlz gui`）
 
@@ -212,8 +200,8 @@ examples/
   fragment.nlz      片段槽样例：模型写一段校验函数体，由门禁裁决
   tetris.nlz        ts/canvas 样例（无实体，只有槽）
   handoff/          三个交接样例：说明书 → nlz slots 题面 → decisions → build 产物
-docs/MANUAL.md          学习手册：十分钟跑通 → 槽位/多实体/审计 → 程序 zip → 模板分发 → GUI
-docs/THREE-PRODUCTS.md  三个产品：程序 zip（nlz-archive）/ 编译器（nlz）/ 工具（MCP、DSH 插件）
+docs/MANUAL.md          学习手册：十分钟跑通 → 槽位/多实体/审计 → 模板分发 → GUI
+docs/PRODUCTS.md        两个产品：编译器（nlz）/ 工具（MCP、DSH 插件）
 docs/GRAMMAR.md     八条语句完整参考（与 parse.py 行为逐条对齐）
 docs/GRAMMAR.en.md  英文语言参考（八条语句 + 报错 + 限制）
 docs/FAQ.md             常见问题（模板引擎？vs OpenAPI？为什么不直接让大模型写？安全边界？）

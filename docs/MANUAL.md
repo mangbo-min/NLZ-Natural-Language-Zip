@@ -1,11 +1,10 @@
 # NLZ 学习手册（从 0 到能交付）
 
 这份手册面向第一次用 NLZ 的人：不要求先读完全部文档，按顺序做完就能得到
-「一份说明书 → 一个过门禁、可追溯的工程 → 一个可重建的程序包」。
+「一份说明书 → 一个过门禁、可追溯的工程」。
 
-- 想先看概念：§2；想直接跑：§1；想搞清错误：§10；想做模板/分发：§8。
-- 语言细节：[GRAMMAR.md](GRAMMAR.md)；GUI：[§9](#9-网页工作台nlz-gui)；程序 zip：[THREE-PRODUCTS.md](THREE-PRODUCTS.md)。
-
+- 想先看概念：§2；想直接跑：§1；想搞清错误：§9；想做模板/分发：§7。
+- 语言细节：[GRAMMAR.md](GRAMMAR.md)；GUI：[§8](#8-网页工作台nlz-gui)。
 ---
 
 ## 1. 十分钟跑通
@@ -127,23 +126,7 @@ nlz explain src/routes.py:19 --out out
 
 ---
 
-## 7. 程序 zip（模板在客户端）
-
-```bash
-nlz-archive pack todo.nlz --decisions decisions.json -o todo.nlzpkg
-nlz-archive verify todo.nlzpkg
-nlz-archive unpack todo.nlzpkg -o out
-```
-
-- 包里只有：说明书、决策、`templates.lock`（+ 可选模板）；
-- 解压需要**同版本的本地模板**——模板是客户端 codec，不在包里（除 `--embed-templates`）；
-- 解压会逐文件比对 sha256，不一致直接报错，不会给你一个「差不多」的工程。
-
-实测：todo 的说明书+决策 498 字节 → 6,939 字节代码（13.9×；同代码 gzip 3.0×）。
-
----
-
-## 8. 模板在客户端：新模板怎么「上传」和共享
+## 7. 模板在客户端：新模板怎么「上传」和共享
 
 模板不是服务端资源，**每个客户端自己持有**；分发就是 git：
 
@@ -172,7 +155,7 @@ nlz templates install <git-url>@<rev> --only <目录名>  # 从 git 装模板
 
 ---
 
-## 9. 网页工作台：`nlz gui`
+## 8. 网页工作台：`nlz gui`
 
 ```bash
 nlz gui --dir .            # 自动打开 http://127.0.0.1:<随机端口>/
@@ -189,7 +172,7 @@ nlz gui --dir . --port 8801 --no-open
 
 ---
 
-## 10. 常见错误与排查
+## 9. 常见错误与排查
 
 | 现象 | 原因 | 处理 |
 | --- | --- | --- |
@@ -206,22 +189,21 @@ nlz gui --dir . --port 8801 --no-open
 
 ---
 
-## 11. 一个完整的 TODO 练习
+## 10. 一个完整的 TODO 练习
 
 1. 用 §1 的 spec 构建，跑产物测试；
 2. 加一条规则 `规则 任务.title为空 -> 400 "标题不能为空"` 与对应测试，重跑；
 3. 加一个字段 `priority:int=0`，观察 `nlz explain` 指向的说明书行；
 4. 改成多实体（任务 + 标签），补 `路由`；
-5. `nlz-archive pack` 打包，删掉 `out`，再 `unpack` 验证逐字节一致；
-6. 故意改坏一行测试期望，确认门禁拦住且目标目录不出现。
+5. 故意改坏一行测试期望，确认门禁拦住且目标目录不出现。
 
-做完这六步，你已经覆盖了日常 90% 的用法。
+做完这五步，你已经覆盖了日常 90% 的用法。
 
 ---
 
-## 12. 下一步
+## 11. 下一步
 
-- 让 AI 助手接入：`nlz-mcp`（设计中，见 [THREE-PRODUCTS.md](THREE-PRODUCTS.md)）；
+- 让 AI 助手接入：`nlz-mcp`（设计中，见 [PRODUCTS.md](PRODUCTS.md)）；
 - 新增栈：`docs/TEMPLATE-AUTHORING.md`；
 - 调小模型：`docs/MODEL-FILLER.md`、`docs/FRAGMENT-TUNING.md`；
 - 数字与基准：`docs/ACCURACY.md`、`docs/COMPRESSION.md`。

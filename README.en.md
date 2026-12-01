@@ -1,4 +1,4 @@
-# NLZ — Natural Language Zip
+# NLZ — Natural Language → Verified Code
 
 **English** · [中文](README.md)
 
@@ -256,7 +256,7 @@ when the shape repeats, the stack varies, and someone asks where a line came fro
 ## Docs
 
 - [Manual (Chinese)](docs/MANUAL.md) · GUI: `nlz gui` (local web workbench, screenshot in the manual).
-- [Three products](docs/THREE-PRODUCTS.md) — program zip (`nlz-archive`), compiler (`nlz`), tools (MCP/DSH).
+- [Products](docs/PRODUCTS.md) — compiler (`nlz`) and tools (MCP/DSH).
 - [FAQ (English)](docs/FAQ.en.md) — "isn't this just templating?", security, stacks, limits.
 - [常见问题（中文）](docs/FAQ.md)
 - [Grammar reference (English)](docs/GRAMMAR.en.md) · [完整中文语法](docs/GRAMMAR.md) — all eight statements, with real error messages.

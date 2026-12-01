@@ -6,6 +6,8 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
+pytest-of-*/
+.nlz-*/
 *.db
 .venv-train/
 .venv-pkg/

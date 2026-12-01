@@ -113,7 +113,7 @@ Python 栈可用 `{{type}}` `{{default}}` `{{sample}}` `{{body}}` `{{kwargs}}`�
 ## 5. 版本、锁与分发
 
 - `templates.lock` = `{相对路径: "sha256:..."}`，外加 `version`；**锁 hash 就是 codec 版本**。
-- 归档（程序 zip）只记 `lock_sha256`；解压要求本地模板与锁一致，否则 `E_LOCK`。
+- 构建时校验锁：本地模板与锁不一致就报 `E_LOCK`，保证「同一说明书 + 同一模板 = 同一产物」。
 - 分发 = git：
   - 新模板：提交 `templates/` + `STACKS` + `templates.lock`；
   - 使用者：`git pull`；或 `nlz templates install <git-url>[@rev] [--only 目录名]`；

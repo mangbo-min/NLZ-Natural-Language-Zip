@@ -3,6 +3,26 @@
 All notable changes to this project. Format loosely follows Keep a Changelog; versions follow
 `0.x` until the spec language stabilizes.
 
+## [0.4.0] - 2026-12-01
+
+### Removed
+
+- **Program zip (`nlz-archive`) removed.** `pack` / `unpack` / `verify` / `info` and
+  `tests/test_archive.py` are gone; the `nlz-archive` console script is no longer installed.
+  Reason, measured on the same todo product: the NLZ package was **7,385 B** while `zip -9`
+  of the same output was **7,231 B** — no size advantage — and the format only applies to
+  programs the templates can rebuild. Byte compression of real trees is bounded by zip:
+  OpenCV source 4.39×, full worktree 1.84×. `templates.lock` stays, because it makes builds
+  reproducible and has nothing to do with packaging.
+
+### Changed
+
+- Positioning: NLZ is **not** a compressor. The published metrics are now "generation rate
+  (spec → product)" and "expansion rate (small-model output → product)"; the docs state
+  explicitly that NLZ loses to zip on bytes.
+- `docs/THREE-PRODUCTS.md` → `docs/PRODUCTS.md` (two products: compiler and tools); the
+  program-zip chapter is replaced by an honest "why it was removed" section.
+
 ## [0.3.0] - 2026-11-30
 
 ### Added
